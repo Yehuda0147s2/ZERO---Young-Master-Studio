@@ -117,6 +117,11 @@ class TestCliAllowlists(unittest.TestCase):
                 argv.append("prj_x")
             if command == "learning-preview":
                 argv.append("a topic")
+            if command == "scene-plan":
+                argv.append("--frames")
+                argv.append("12")
+            if command == "architecture-analyze":
+                argv.append("prj_x")
             if command == "speak":
                 argv += ["hi", "--out", "x.wav"]
             if command == "transcribe":

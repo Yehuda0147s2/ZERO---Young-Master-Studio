@@ -67,7 +67,12 @@ phase's tests pass; Phases 3–16 stay untouched until Phase 2 is verified.
   analysis (facts vs placeholders, sources, quiz, captions, pacing,
   duplicates) with `ready` verdict; studio + CLI + web surfaces.
   11 regression tests; full suite 362 passing.
-- [ ] **Phase 12 — 3D & Architecture Studio**
+- [x] **Phase 12 — 3D & Architecture Studio**: `zero/scene_planner.py`
+  read-only scene validation (objects/dimensions incl. fallback masking,
+  palette/emissive/triangles/camera), render cost plans, saved-build audit
+  with triangle-drift detection; studio + CLI `scene-plan`/
+  `architecture-analyze` + web surfaces. 13 regression tests; full suite
+  375 passing.
 - [ ] **Phase 13 — Provider Registry**
 - [ ] **Phase 14 — Command Center integration**
 - [ ] **Phase 15 — Performance optimization**

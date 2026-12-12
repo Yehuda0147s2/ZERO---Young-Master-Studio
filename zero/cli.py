@@ -26,7 +26,7 @@ COMMANDS = (
     "doctor", "providers", "studios", "project", "import", "plan", "approve",
     "reject", "cancel", "pause", "resume", "assets", "backup", "backup-db", "db-status",
     "db-verify", "restore-db", "demo", "tutorial", "run", "status", "workflows", "trace",
-    "brief", "shared-timeline", "character-intelligence", "shorts-preflight", "music-plan", "music-analyze", "learning-analyze", "learning-preview", "pending", "quality", "speak", "transcribe", "character", "web", "version",
+    "brief", "shared-timeline", "character-intelligence", "shorts-preflight", "music-plan", "music-analyze", "learning-analyze", "learning-preview", "scene-plan", "architecture-analyze", "pending", "quality", "speak", "transcribe", "character", "web", "version",
 )
 PROJECT_KINDS = ("general", "short", "education", "music", "architecture", "character")
 CAPABILITIES = ("text", "structured", "image", "video", "tts", "stt")
@@ -273,6 +273,18 @@ def build_parser() -> argparse.ArgumentParser:
     learn_prev.add_argument("--points", default="", help="JSON list of user-supplied facts")
     learn_prev.add_argument("--sources", default="", help="JSON list of source strings")
     learn_prev.add_argument("--scene-seconds", type=float, default=8.0)
+
+    scene_plan = sub.add_parser(
+        "scene-plan", help="Validate a 3D scene spec and plan its orbit render (read-only)")
+    scene_plan.add_argument("--spec", default="", help="JSON scene object (default: Studio Gallery)")
+    scene_plan.add_argument("--frames", type=_bounded_int("frames", 1, 900), default=48)
+    scene_plan.add_argument("--width", type=_bounded_int("width", 32, 2160), default=640)
+    scene_plan.add_argument("--height", type=_bounded_int("height", 32, 2160), default=360)
+    scene_plan.add_argument("--fps", type=_bounded_int("fps", 1, 120), default=24)
+
+    arch_an = sub.add_parser(
+        "architecture-analyze", help="Audit a project's saved architecture.json")
+    arch_an.add_argument("project")
 
     web = sub.add_parser("web", help="Start the web dashboard")
     web.add_argument("--host", default="", type=_loopback_host)
@@ -585,6 +597,19 @@ def main(argv: list[str] | None = None) -> int:
                 scene_seconds=args.scene_seconds)
             _print_json(report)
             return 0 if report["analysis"]["ready"] else 1
+
+        if args.command == "scene-plan":
+            spec = _options(args.spec) if args.spec else None
+            report = studio.architecture_render_plan(
+                spec, frames=args.frames, width=args.width,
+                height=args.height, fps=args.fps)
+            _print_json(report)
+            return 0 if report["ready"] else 1
+
+        if args.command == "architecture-analyze":
+            report = studio.architecture_analysis(args.project)
+            _print_json(report)
+            return 0 if report["ready"] else 1
 
         if args.command == "web":
             from .web import create_app

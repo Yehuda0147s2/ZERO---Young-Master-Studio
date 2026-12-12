@@ -5,7 +5,7 @@ Last updated: 2026-12-12
 
 ## Summary
 
-ZERO 2.0 is **implemented, wired, and tested**: 362/362 tests pass, including
+ZERO 2.0 is **implemented, wired, and tested**: 375/375 tests pass, including
 a full end-to-end pipeline run with the 3D character verified inside the
 exported video, dedicated acceptance tests A–G (educational video, Shorts,
 music, character animation, architecture viz, multi-agent recovery, offline
@@ -220,10 +220,20 @@ container.
   `ready` verdict. Surfaced via `studio.learning_preview()` /
   `learning_analysis()`, CLI `learning-preview` / `learning-analyze`, and
   `POST /api/learning/preview`, `GET /api/projects/<id>/learning`.
+- **Phase 12 3D & Architecture Studio (2026-12-12, same branch)**:
+  `zero/scene_planner.py` validates scene descriptions read-only — object
+  vectors/sizes, requested dimensions (checked before the gallery fallback
+  can mask them), palette/emissive inventory, built-mesh triangle count,
+  orbit camera — and plans renders (frames/size/fps, seconds, triangle-frame
+  cost) without rendering. `analyze_project` audits saved
+  `architecture.json` (triangle drift is a problem). Surfaced via
+  `studio.architecture_scene()` / `architecture_render_plan()` /
+  `architecture_analysis()`, CLI `scene-plan` / `architecture-analyze`, and
+  `POST /api/architecture/plan`, `GET /api/projects/<id>/architecture`.
 
 ## Tests
 
-- **362 passed, 0 failed** (`unittest discover`): 90 legacy + 272 new.
+- **375 passed, 0 failed** (`unittest discover`): 90 legacy + 285 new.
 - Highlights: approval-gate restart, cycle rejection, retry-then-succeed,
   cancel during work, recovery requeue (no replay of completed work),
   provider offline refusal, overlay→validator PASS/FAIL pair, full short
@@ -274,7 +284,10 @@ container.
   project report, web data-dir restriction, CLI surfaces), and Phase 11
   tests in `tests/test_zero_phase11.py` (preview shape parity with
   Education Studio, placeholder/fact/source/quiz coverage rules, saved
-  lesson analysis, no-write preview, CLI/web validation).
+  lesson analysis, no-write preview, CLI/web validation), and Phase 12
+  tests in `tests/test_zero_phase12.py` (gallery describe, malformed
+  objects/dimensions incl. fallback masking, render-plan math/cost
+  warnings, saved-build audit, CLI/web surfaces).
 
 ## Known bugs / limitations
 

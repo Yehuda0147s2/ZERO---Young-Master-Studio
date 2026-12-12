@@ -320,6 +320,26 @@ class ZeroStudio:
 
         return LearningIntelligence(self).preview(topic, **kwargs)
 
+    # ------------------------------------------------------------------ architecture
+    def architecture_scene(self, spec: dict[str, Any] | None = None) -> dict[str, Any]:
+        """Validate/describe a 3D scene spec (Phase 12). Read-only."""
+        from .scene_planner import ScenePlanner
+
+        return ScenePlanner(self).describe(spec)
+
+    def architecture_render_plan(self, spec: dict[str, Any] | None = None,
+                                 **kwargs: Any) -> dict[str, Any]:
+        """Plan an orbit render: cost/duration estimates, no rendering."""
+        from .scene_planner import ScenePlanner
+
+        return ScenePlanner(self).plan_render(spec, **kwargs)
+
+    def architecture_analysis(self, project_id: str) -> dict[str, Any]:
+        """Audit a project's saved architecture.json (Phase 12)."""
+        from .scene_planner import ScenePlanner
+
+        return ScenePlanner(self).analyze_project(project_id)
+
     def workflows(self, project_id: str | None = None, limit: int = 50) -> list[dict[str, Any]]:
         return [w.to_dict() for w in self.engine.list(project_id, limit)]
 

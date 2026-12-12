@@ -1,5 +1,24 @@
 # Changelog
 
+## 2.0.1 — Phase 12: 3D & Architecture Studio (2026-12-12)
+
+Same branch (`zero-2.0.1-stabilization`). Read-only planning; rendering
+still happens only through Architecture Studio.
+
+- **Scene planner** (``zero/scene_planner.py``): validates scene specs
+  (object 3-vectors, positive sizes, requested dimensions — checked before
+  the empty-scene gallery fallback can mask them), palette/emissive
+  inventory, built-mesh triangle count, default orbit camera.
+- **Render plans**: frames/size/fps validation with duration and
+  triangle-frame cost estimates (high-cost warning), preview/video names.
+- **Project audit**: saved ``architecture.json`` re-described; triangle
+  drift between file and description is a problem.
+- **Surfaces**: ``studio.architecture_scene()`` /
+  ``architecture_render_plan()`` / ``architecture_analysis()``, CLI
+  ``scene-plan`` / ``architecture-analyze``, ``POST /api/architecture/plan``,
+  ``GET /api/projects/<id>/architecture``.
+- **Tests**: ``tests/test_zero_phase12.py`` — 13 tests. Full suite: 375.
+
 ## 2.0.1 — Phase 11: Learning Intelligence (2026-12-12)
 
 Same branch (`zero-2.0.1-stabilization`). Structure-only analysis; ZERO's

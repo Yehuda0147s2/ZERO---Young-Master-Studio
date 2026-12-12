@@ -644,6 +644,33 @@ def create_app(
         except ZeroError as exc:
             return err(exc)
 
+    @app.post("/api/architecture/plan")
+    def architecture_plan() -> Any:
+        """3D scene validation + render plan (Phase 12). Renders nothing."""
+        data = request.get_json(silent=True) or {}
+        spec = data.get("spec")
+        if spec is not None and not isinstance(spec, dict):
+            return err(ValidationError("spec must be an object"))
+        numbers = {}
+        for name, default in (("frames", 48), ("width", 640),
+                              ("height", 360), ("fps", 24)):
+            value = data.get(name, default)
+            if isinstance(value, bool) or not isinstance(value, int):
+                return err(ValidationError(f"{name} must be an integer"))
+            numbers[name] = value
+        try:
+            return jsonify(studio.architecture_render_plan(spec, **numbers))
+        except ZeroError as exc:
+            return err(exc)
+
+    @app.get("/api/projects/<project_id>/architecture")
+    def architecture_analysis(project_id: str) -> Any:
+        """Saved architecture audit (Phase 12)."""
+        try:
+            return jsonify(studio.architecture_analysis(project_id))
+        except ZeroError as exc:
+            return err(exc)
+
     @app.post("/api/workflows/<workflow_id>/<action>")
     def workflow_action(workflow_id: str, action: str) -> Any:
         engine = studio.engine

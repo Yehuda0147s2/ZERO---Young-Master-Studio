@@ -31,6 +31,7 @@ _CRITICAL_ROUTES = (
     "/api/health", "/api/doctor", "/api/providers/registry",
     "/api/command-center", "/api/performance", "/api/release-check",
     "/api/projects", "/api/workflows", "/api/pending-approvals",
+    "/dashboard.css", "/dashboard.js",
 )
 
 

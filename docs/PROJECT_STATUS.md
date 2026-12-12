@@ -5,7 +5,7 @@ Last updated: 2026-12-12
 
 ## Summary
 
-ZERO 2.0 is **implemented, wired, and tested**: 401/401 tests pass, including
+ZERO 2.0 is **implemented, wired, and tested**: 406/406 tests pass, including
 a full end-to-end pipeline run with the 3D character verified inside the
 exported video, dedicated acceptance tests A–G (educational video, Shorts,
 music, character animation, architecture viz, multi-agent recovery, offline
@@ -266,10 +266,19 @@ container.
   optional). Surfaced via `studio.release_check()`, CLI `release-check`,
   and `GET /api/release-check`. Phases 2–16 are now complete; the full
   suite plus the local CI gate (`tools/run_ci.py`) are the release gate.
+- **Post-release hardening (2026-12-12, same branch)**: dashboard CSS/JS
+  externalized to `/dashboard.css` + `/dashboard.js`, all inline handlers
+  replaced with delegated `data-action` dispatch, JS-generated inline
+  styles replaced with classes, and the API token moved to an escaped
+  `<meta>` attribute — so the CSP dropped `'unsafe-inline'` entirely
+  (plus `base-uri`, `form-action`, `frame-ancestors`). The two asset
+  routes joined the release-check critical routes. Verified in a live
+  browser: all cards populate, SSE connects, zero console errors, zero
+  inline handlers/styles in the DOM.
 
 ## Tests
 
-- **401 passed, 0 failed** (`unittest discover`): 90 legacy + 311 new.
+- **406 passed, 0 failed** (`unittest discover`): 90 legacy + 316 new.
 - Highlights: approval-gate restart, cycle rejection, retry-then-succeed,
   cancel during work, recovery requeue (no replay of completed work),
   provider offline refusal, overlay→validator PASS/FAIL pair, full short
@@ -331,7 +340,10 @@ container.
   Phase 15 tests in `tests/test_zero_phase15.py` (fake-clock budget logic,
   pixel-identical renderer hash pin, report shape, CLI/web surfaces), and
   Phase 16 tests in `tests/test_zero_phase16.py` (release gate green on the
-  repo, honest failures on a fake root, CLI/web surfaces).
+  repo, honest failures on a fake root, CLI/web surfaces), and hardening
+  tests in `tests/test_zero_phase17.py` (CSP without inline allowances,
+  external dashboard assets, token meta escaping) — the dashboard was also
+  browser-verified live (cards populate, SSE connects, zero console errors).
 
 ## Known bugs / limitations
 
@@ -367,10 +379,10 @@ Development: none beyond unittest (stdlib). No pip installs performed.
 Phases 2–16 are complete on `zero-2.0.1-stabilization`. Remaining optional
 follow-ups (none required for the 2.0.1 release):
 
-1. Browser-verify the dashboard visually with Playwright against a running
-   `studio.py web`, including the approvals inbox, Command Center card and
-   a live workflow detail view; first push to a remote also trials the
-   GitHub Actions workflow (no remote configured yet).
+1. First push to a remote also trials the GitHub Actions workflow (no
+   remote configured yet). The dashboard itself was browser-verified live
+   in the hardening slice above (all cards incl. Command Center populate,
+   SSE connects, zero console errors).
 2. Phase B neural TTS (Piper) — needs explicit go-ahead for a one-time
    binary/voice install (disk is tight).
 3. Configure a local model (Ollama) to enable model story outlines

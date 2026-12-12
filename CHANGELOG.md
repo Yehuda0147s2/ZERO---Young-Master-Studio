@@ -1,5 +1,24 @@
 # Changelog
 
+## 2.0.1 — Post-release hardening: dashboard CSP (2026-12-12)
+
+Same branch (`zero-2.0.1-stabilization`).
+
+- **External dashboard assets** (``zero/web/app.py``): CSS/JS moved to
+  ``/dashboard.css`` + ``/dashboard.js``; inline handlers replaced with
+  delegated ``data-action`` dispatch; JS-generated inline styles replaced
+  with classes (progress-bar width set via CSSOM); API token now travels
+  in an html-escaped ``<meta>`` attribute read by the script.
+- **CSP without inline allowances**: ``script-src 'self'; style-src 'self'``
+  plus ``base-uri 'self'``, ``form-action 'self'``,
+  ``frame-ancestors 'none'``. Asset routes added to the release-check
+  critical routes.
+- **Tests**: ``tests/test_zero_phase17.py`` — 5 tests (CSP absent on all
+  surfaces, asset mimetypes, no inline handlers/styles in HTML or JS,
+  token meta escaping round-trip). Phase 2/14/voice dashboard assertions
+  updated to the external-asset layout. Full suite: 406. Dashboard also
+  verified live in a browser (zero console errors).
+
 ## 2.0.1 — Phase 16: End-to-end testing & release (2026-12-12)
 
 Same branch (`zero-2.0.1-stabilization`). Phases 2–16 complete.

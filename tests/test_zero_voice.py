@@ -261,7 +261,9 @@ class TestVoiceCliAndWeb(unittest.TestCase):
     def test_dashboard_has_voice_card(self):
         html = self.client.get("/").get_data(as_text=True)
         self.assertIn("Voice (offline)", html)
-        self.assertIn("speakVoice()", html)
+        self.assertIn('data-action="speakVoice"', html)
+        js = self.client.get("/dashboard.js").get_data(as_text=True)
+        self.assertIn("speakVoice()", js)
 
 
 if __name__ == "__main__":

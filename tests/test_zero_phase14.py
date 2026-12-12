@@ -160,8 +160,10 @@ class TestCommandCenterIntegration(_EnvScrubTestCase):
             "/api/command-center?project_id=prj_missing").status_code, 404)
         page = client.get("/").get_data(as_text=True)
         self.assertIn("Command Center", page)
-        self.assertIn("loadCommandCenter", page)
-        self.assertIn("/api/command-center", page)
+        self.assertIn("/dashboard.js", page)
+        js = client.get("/dashboard.js").get_data(as_text=True)
+        self.assertIn("loadCommandCenter", js)
+        self.assertIn("/api/command-center", js)
 
     def _run_main(self, argv):
         out = io.StringIO()

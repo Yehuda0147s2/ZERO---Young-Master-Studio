@@ -204,7 +204,9 @@ class TestWebSecurity(unittest.TestCase):
         r = self.client.get("/")
         self.assertEqual(r.headers.get("X-Content-Type-Options"), "nosniff")
         self.assertEqual(r.headers.get("X-Frame-Options"), "DENY")
-        self.assertIn("default-src 'self'", r.headers.get("Content-Security-Policy", ""))
+        csp = r.headers.get("Content-Security-Policy", "")
+        self.assertIn("default-src 'self'", csp)
+        self.assertNotIn("unsafe-inline", csp)
         r2 = self.client.get("/api/health")
         self.assertEqual(r2.headers.get("Cache-Control"), "no-store")
 
@@ -222,10 +224,12 @@ class TestWebSecurity(unittest.TestCase):
         self.assertEqual(bearer.status_code, 200)
 
     def test_token_escaped_in_dashboard(self):
+        # Token now travels in an html-escaped <meta> attribute (no inline
+        # script to break out of); "<" must not survive raw.
         client = create_app(self.studio, api_token="a<b").test_client()
         data = client.get("/").data
-        self.assertIn(b"a\\u003cb", data)
-        self.assertNotIn(b'"a<b"', data)
+        self.assertIn(b"a&lt;b", data)
+        self.assertNotIn(b'content="a<b"', data)
 
     # ------------------------------------------------------------- origin
     def test_cross_origin_post_rejected(self):
@@ -307,10 +311,17 @@ class TestWebSecurity(unittest.TestCase):
     # ------------------------------------------------------------- escaping
     def test_dashboard_uses_data_attributes_not_inline_js(self):
         data = self.client.get("/").data
-        self.assertNotIn(b'onclick="showWorkflow(', data)
-        self.assertNotIn(b'onclick="decide(', data)
-        self.assertIn(b"data-wf=", data)
-        self.assertIn(b"data-task=", data)
+        self.assertNotIn(b"onclick=", data)
+        self.assertNotIn(b"<style", data)
+        self.assertIn(b"/dashboard.css", data)
+        self.assertIn(b"/dashboard.js", data)
+        # Dynamic rows are built by the external script via data-* hooks.
+        js = self.client.get("/dashboard.js").data
+        self.assertNotIn(b'onclick="showWorkflow(', js)
+        self.assertNotIn(b'onclick="decide(', js)
+        self.assertIn(b"data-wf=", js)
+        self.assertIn(b"data-task=", js)
+        self.assertIn(b"data-action", js)
 
 
 if __name__ == "__main__":

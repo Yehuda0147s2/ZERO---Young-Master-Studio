@@ -45,12 +45,7 @@ MAX_BODY_BYTES = 1_048_576
 def _is_loopback(host: str) -> bool:
     return (host or "").strip().lower() in LOOPBACK_HOSTS
 
-DASHBOARD_HTML = """<!doctype html>
-<html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>__PRODUCT__</title>
-<style>
- body{font-family:Segoe UI,system-ui,sans-serif;background:#0e0d14;color:#eceaf2;margin:0}
+DASHBOARD_CSS = """ body{font-family:Segoe UI,system-ui,sans-serif;background:#0e0d14;color:#eceaf2;margin:0}
  header{padding:18px 24px;border-bottom:1px solid #2a2738;display:flex;justify-content:space-between;align-items:center}
  h1{margin:0;font-size:22px;letter-spacing:.5px}
  .brand{color:#c8c4d6;font-size:13px;margin-top:4px}
@@ -81,46 +76,13 @@ DASHBOARD_HTML = """<!doctype html>
  .bar>div{height:100%;background:#ce2c5c}
  a{color:#f472b6}
  .hidden{display:none}
-</style></head><body>
-<header>
- <div><h1>__PRODUCT__</h1><div class="brand">__BRAND__</div></div>
- <div class="live"><span id="live-dot" class="dot off"></span><span id="live-text">live updates off</span></div>
-</header>
-<main>
- <section class="card"><h2>System</h2><div id="health">loading…</div>
-  <div style="margin-top:10px"><button class="secondary" onclick="loadHealth()">Refresh</button></div></section>
- <section class="card"><h2>Projects</h2><div id="projects">loading…</div>
-  <input id="pname" placeholder="New project name">
-  <button onclick="createProject()">Create project</button></section>
- <section class="card"><h2>New workflow</h2>
-  <label>Project <select id="wf-project"></select></label>
-  <label>Kind <select id="wf-kind"><option>short</option><option>education</option><option>music</option><option>architecture</option><option>character</option></select></label>
-  <label>Request <textarea id="wf-request" rows="3" placeholder="Describe the piece…"></textarea></label>
-  <button onclick="submitWorkflow()">Plan &amp; run</button>
-  <pre id="wf-out" class="hidden"></pre></section>
- <section class="card"><h2>Approvals inbox</h2><div id="approvals">loading…</div>
-  <div class="muted" style="margin-top:8px">Tasks waiting for your decision appear here. Nothing publishes without approval.</div></section>
- <section class="card"><h2>Workflows</h2><div id="workflows">loading…</div></section>
- <section class="card full hidden" id="wf-detail-card"><h2>Workflow detail</h2>
-  <div id="wf-detail">Select a workflow to see its tasks.</div></section>
- <section class="card"><h2>Voice (offline)</h2>
-  <label>Text to speak <textarea id="voice-text" rows="2" placeholder="Narration text…"></textarea></label>
-  <button onclick="speakVoice()">Speak into project</button>
-  <label style="margin-top:10px">Audio path (inside studio_data) <input id="voice-audio" placeholder="projects/…/narration.wav"></label>
-  <button class="secondary" onclick="transcribeVoice()">Transcribe to captions</button>
-  <pre id="voice-out" class="hidden"></pre>
-  <div class="muted" style="margin-top:8px">System TTS voices + local faster-whisper. Nothing leaves this machine; pick the project in “New workflow”.</div></section>
- <section class="card"><h2>Studios (13)</h2><div id="studios">loading…</div></section>
- <section class="card"><h2>Providers</h2><pre id="providers">loading…</pre></section>
- <section class="card"><h2>Doctor</h2><pre id="doctor">loading…</pre>
-  <div style="margin-top:10px"><button class="secondary" onclick="loadDoctor()">Re-check</button></div></section>
- <section class="card"><h2>Command Center</h2><div id="command-center">loading…</div>
-   <div style="margin-top:10px"><button class="secondary" onclick="loadCommandCenter()">Refresh snapshot</button></div></section>
-  <section class="card full"><h2>Event log</h2><pre id="events">connecting…</pre></section>
-</main>
-<script>
-let eventSource=null;
-const TOKEN=__API_TOKEN_JSON__;
+.mt8{margin-top:8px}
+.mt10{display:block;margin-top:10px}
+.grow{flex:1}
+h3.art-head{margin:14px 0 6px;font-size:13px}"""
+
+DASHBOARD_JS = """let eventSource=null;
+const TOKEN=((document.querySelector('meta[name="api-token"]')||{}).content)||'';
 async function j(url,opts){opts=opts||{};if(TOKEN){opts.headers=Object.assign({},opts.headers||{},{'X-Zero-Token':TOKEN});}const r=await fetch(url,opts);const t=await r.text();try{return JSON.parse(t);}catch(e){return {error:t};}}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function pill(status){const s=String(status||'');let cls='';if(/waiting/i.test(s))cls='waiting';else if(/fail/i.test(s))cls='failed';else if(/complete|done/i.test(s))cls='done';else if(/ready/i.test(s))cls='ready';return '<span class="pill '+cls+'">'+esc(s)+'</span>';}
@@ -129,7 +91,7 @@ async function loadProjects(){const d=await j('/api/projects');const list=d.proj
 async function createProject(){const name=document.getElementById('pname').value;if(!name)return;await j('/api/projects',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})});document.getElementById('pname').value='';loadProjects();}
 async function submitWorkflow(){const body={project_id:document.getElementById('wf-project').value,kind:document.getElementById('wf-kind').value,request:document.getElementById('wf-request').value};const out=document.getElementById('wf-out');out.classList.remove('hidden');out.textContent='submitting…';const d=await j('/api/workflows',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});out.textContent=JSON.stringify(d,null,2);loadWorkflows();loadApprovals();}
 async function loadWorkflows(){const d=await j('/api/workflows');const list=d.workflows||d;document.getElementById('workflows').innerHTML=list.map(w=>'<div class="row"><div><a href="#" data-wf="'+esc(w.id)+'">'+esc(w.name)+'</a> <small class="muted">'+esc(w.id)+'</small><div class="muted">'+esc(w.request||'')+'</div></div>'+pill(w.status)+'</div>').join('')||'<span class="muted">none</span>';}
-async function showWorkflow(id){const card=document.getElementById('wf-detail-card');card.classList.remove('hidden');const box=document.getElementById('wf-detail');box.textContent='loading…';const d=await j('/api/workflows/'+encodeURIComponent(id));const wf=d.workflow||{};const tasks=d.tasks||[];let h='<div class="row"><div><b>'+esc(wf.name||id)+'</b> <small class="muted">'+esc(id)+'</small><div class="muted">'+esc(wf.request||'')+'</div></div>'+pill(wf.status)+'</div>';h+=tasks.map(t=>'<div class="task"><div style="flex:1"><div>'+esc(t.name)+' <small class="muted">'+esc(t.agent)+' · '+esc(t.key)+'</small></div><div class="bar"><div style="width:'+Math.round((t.progress||0)*100)+'%"></div></div><div class="muted">'+esc(t.summary||'')+(t.error?' · '+esc(t.error):'')+'</div></div>'+pill(t.status)+'</div>').join('')||'<div class="muted">no tasks</div>';if(d.artifacts&&d.artifacts.length){h+='<h3 style="margin:14px 0 6px;font-size:13px">Artifacts</h3>'+d.artifacts.map(a=>'<div class="muted">'+esc(a.kind||'')+' · '+esc(a.label||'')+' · '+esc(a.path||'')+'</div>').join('');}if(d.errors&&d.errors.length){h+='<h3 style="margin:14px 0 6px;font-size:13px">Errors</h3><pre>'+esc(JSON.stringify(d.errors,null,2))+'</pre>';}box.innerHTML=h;card.scrollIntoView({behavior:'smooth'});}
+async function showWorkflow(id){const card=document.getElementById('wf-detail-card');card.classList.remove('hidden');const box=document.getElementById('wf-detail');box.textContent='loading…';const d=await j('/api/workflows/'+encodeURIComponent(id));const wf=d.workflow||{};const tasks=d.tasks||[];let h='<div class="row"><div><b>'+esc(wf.name||id)+'</b> <small class="muted">'+esc(id)+'</small><div class="muted">'+esc(wf.request||'')+'</div></div>'+pill(wf.status)+'</div>';h+=tasks.map(t=>'<div class="task"><div class="grow"><div>'+esc(t.name)+' <small class="muted">'+esc(t.agent)+' · '+esc(t.key)+'</small></div><div class="bar"><div class="bar-fill" data-progress="'+Math.round((t.progress||0)*100)+'"></div></div><div class="muted">'+esc(t.summary||'')+(t.error?' · '+esc(t.error):'')+'</div></div>'+pill(t.status)+'</div>').join('')||'<div class="muted">no tasks</div>';if(d.artifacts&&d.artifacts.length){h+='<h3 class="art-head">Artifacts</h3>'+d.artifacts.map(a=>'<div class="muted">'+esc(a.kind||'')+' · '+esc(a.label||'')+' · '+esc(a.path||'')+'</div>').join('');}if(d.errors&&d.errors.length){h+='<h3 class="art-head">Errors</h3><pre>'+esc(JSON.stringify(d.errors,null,2))+'</pre>';}box.innerHTML=h;box.querySelectorAll('.bar-fill').forEach(el=>{el.style.width=el.getAttribute('data-progress')+'%';});card.scrollIntoView({behavior:'smooth'});}
 async function loadApprovals(){const d=await j('/api/pending-approvals');const list=d.pending||d||[];const box=document.getElementById('approvals');if(!list.length){box.innerHTML='<span class="muted">No tasks waiting for approval.</span>';return;}box.innerHTML=list.map(p=>'<div class="row"><div><b>'+esc(p.task_name||p.name||'Task')+'</b> <small class="muted">'+esc(p.task_id||p.id||'')+'</small><div class="muted">'+esc(p.workflow_name||'')+' · '+esc(p.agent||'')+'</div></div><div><button class="small" data-task="'+esc(p.task_id||p.id)+'" data-act="approve">Approve</button> <button class="small danger" data-task="'+esc(p.task_id||p.id)+'" data-act="reject">Reject</button></div></div>').join('');}
 async function decide(taskId,action){const note=prompt((action==='approve'?'Approve':'Reject')+' note (optional):','')||'';await j('/api/tasks/'+encodeURIComponent(taskId)+'/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({note})});loadApprovals();loadWorkflows();}
 async function speakVoice(){const out=document.getElementById('voice-out');out.classList.remove('hidden');out.textContent='speaking…';const d=await j('/api/voice/speak',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({project_id:document.getElementById('wf-project').value,text:document.getElementById('voice-text').value})});out.textContent=JSON.stringify(d,null,2);}\nasync function transcribeVoice(){const out=document.getElementById('voice-out');out.classList.remove('hidden');out.textContent='transcribing locally…';const d=await j('/api/voice/transcribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({project_id:document.getElementById('wf-project').value,path:document.getElementById('voice-audio').value})});out.textContent=JSON.stringify(d,null,2);}\nasync function loadStudios(){const d=await j('/api/studios');const list=d.studios||d;document.getElementById('studios').innerHTML=list.map(s=>'<div class="row"><div>'+esc(s.title)+' <small class="muted">'+esc(s.id)+'</small><div class="muted">tools: '+esc((s.tools||[]).join(', '))+'</div></div>'+pill(s.available===false?'unavailable':(s.status||'ready'))+'</div>').join('');}
@@ -138,9 +100,53 @@ async function loadDoctor(){const d=await j('/api/doctor');document.getElementBy
 async function loadCommandCenter(){const d=await j('/api/command-center?limit=20');const box=document.getElementById('command-center');if(d.error){box.innerHTML='<span class="muted">'+esc(d.error)+'</span>';return;}const attn=(d.attention||[]).map(a=>'<div class="row"><span>'+esc(a)+'</span></div>').join('');box.innerHTML='<div class="row"><span>Ready</span>'+pill(d.ready?'ready':'degraded')+'</div><div class="row"><span>Projects / workflows</span><b>'+esc((d.projects||{}).total||0)+' / '+esc(Object.keys((d.workflows||{}).status_counts||{}).length)+'</b></div><div class="row"><span>Pending approvals</span><b>'+esc(((d.pending_approvals||[]).length)||0)+'</b></div>'+(attn||'<div class="muted">Nothing needs attention.</div>');}
 function pushEvent(ev){const box=document.getElementById('events');const line='['+ev.ts+'] '+ev.kind+' '+(ev.workflow_id||'')+' '+(ev.task_id||'')+' '+JSON.stringify(ev.payload||{});box.textContent=(line+'\\n'+box.textContent).split('\\n').slice(0,120).join('\\n');}
 function connectEvents(){try{if(eventSource)eventSource.close();}catch(e){}eventSource=new EventSource('/api/events/stream'+(TOKEN?'?token='+encodeURIComponent(TOKEN):''));const dot=document.getElementById('live-dot');const txt=document.getElementById('live-text');eventSource.onopen=()=>{dot.classList.remove('off');txt.textContent='live updates connected';};eventSource.onmessage=(m)=>{try{const ev=JSON.parse(m.data);pushEvent(ev);if(['workflow.created','workflow.finished','task.completed','task.failed','task.awaiting_approval','task.approved','task.rejected'].includes(ev.kind)){loadWorkflows();loadApprovals();}}catch(e){}};eventSource.onerror=()=>{dot.classList.add('off');txt.textContent='live updates reconnecting…';setTimeout(connectEvents,3000);};}
-document.addEventListener('click',e=>{const t=e.target;if(!t||typeof t.closest!=='function')return;const a=t.closest('[data-wf]');if(a){e.preventDefault();showWorkflow(a.getAttribute('data-wf'));return;}const b=t.closest('[data-task]');if(b){decide(b.getAttribute('data-task'),b.getAttribute('data-act'));}});
-loadHealth();loadProjects();loadWorkflows();loadApprovals();loadStudios();loadProviders();loadDoctor();loadCommandCenter();connectEvents();
-</script></body></html>"""
+document.addEventListener('click',e=>{const t=e.target;if(!t||typeof t.closest!=='function')return;const a=t.closest('[data-wf]');if(a){e.preventDefault();showWorkflow(a.getAttribute('data-wf'));return;}const b=t.closest('[data-task]');if(b){decide(b.getAttribute('data-task'),b.getAttribute('data-act'));return;}const act=t.closest('[data-action]');if(act){const fn=window[act.getAttribute('data-action')];if(typeof fn==='function')fn();}});
+loadHealth();loadProjects();loadWorkflows();loadApprovals();loadStudios();loadProviders();loadDoctor();loadCommandCenter();connectEvents();"""
+
+DASHBOARD_HTML = """<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__PRODUCT__</title>
+<meta name="api-token" content="__API_TOKEN_ATTR__">
+<link rel="stylesheet" href="/dashboard.css">
+</head><body>
+<header>
+ <div><h1>__PRODUCT__</h1><div class="brand">__BRAND__</div></div>
+ <div class="live"><span id="live-dot" class="dot off"></span><span id="live-text">live updates off</span></div>
+</header>
+<main>
+ <section class="card"><h2>System</h2><div id="health">loading…</div>
+  <div class="mt10"><button class="secondary" data-action="loadHealth">Refresh</button></div></section>
+ <section class="card"><h2>Projects</h2><div id="projects">loading…</div>
+  <input id="pname" placeholder="New project name">
+  <button data-action="createProject">Create project</button></section>
+ <section class="card"><h2>New workflow</h2>
+  <label>Project <select id="wf-project"></select></label>
+  <label>Kind <select id="wf-kind"><option>short</option><option>education</option><option>music</option><option>architecture</option><option>character</option></select></label>
+  <label>Request <textarea id="wf-request" rows="3" placeholder="Describe the piece…"></textarea></label>
+  <button data-action="submitWorkflow">Plan &amp; run</button>
+  <pre id="wf-out" class="hidden"></pre></section>
+ <section class="card"><h2>Approvals inbox</h2><div id="approvals">loading…</div>
+  <div class="muted mt8">Tasks waiting for your decision appear here. Nothing publishes without approval.</div></section>
+ <section class="card"><h2>Workflows</h2><div id="workflows">loading…</div></section>
+ <section class="card full hidden" id="wf-detail-card"><h2>Workflow detail</h2>
+  <div id="wf-detail">Select a workflow to see its tasks.</div></section>
+ <section class="card"><h2>Voice (offline)</h2>
+  <label>Text to speak <textarea id="voice-text" rows="2" placeholder="Narration text…"></textarea></label>
+  <button data-action="speakVoice">Speak into project</button>
+  <label class="mt10">Audio path (inside studio_data) <input id="voice-audio" placeholder="projects/…/narration.wav"></label>
+  <button class="secondary" data-action="transcribeVoice">Transcribe to captions</button>
+  <pre id="voice-out" class="hidden"></pre>
+  <div class="muted mt8">System TTS voices + local faster-whisper. Nothing leaves this machine; pick the project in “New workflow”.</div></section>
+ <section class="card"><h2>Studios (13)</h2><div id="studios">loading…</div></section>
+ <section class="card"><h2>Providers</h2><pre id="providers">loading…</pre></section>
+ <section class="card"><h2>Doctor</h2><pre id="doctor">loading…</pre>
+  <div class="mt10"><button class="secondary" data-action="loadDoctor">Re-check</button></div></section>
+ <section class="card"><h2>Command Center</h2><div id="command-center">loading…</div>
+   <div class="mt10"><button class="secondary" data-action="loadCommandCenter">Refresh snapshot</button></div></section>
+  <section class="card full"><h2>Event log</h2><pre id="events">connecting…</pre></section>
+</main>
+<script src="/dashboard.js"></script></body></html>"""
 
 
 def create_app(
@@ -226,8 +232,9 @@ def create_app(
         resp.headers.setdefault("Referrer-Policy", "no-referrer")
         resp.headers.setdefault(
             "Content-Security-Policy",
-            "default-src 'self'; script-src 'self' 'unsafe-inline'; "
-            "style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'",
+            "default-src 'self'; script-src 'self'; style-src 'self'; "
+            "img-src 'self' data:; connect-src 'self'; base-uri 'self'; "
+            "form-action 'self'; frame-ancestors 'none'",
         )
         if request.path.startswith(("/api/", "/artifacts/")):
             resp.headers.setdefault("Cache-Control", "no-store")
@@ -262,14 +269,22 @@ def create_app(
     @app.get("/")
     def index() -> str:
         # Brand strings are compile-time constants, escaped anyway (defence in
-        # depth). The token is embedded as a JSON string literal with "<"
-        # neutralised so it cannot terminate the <script> block.
-        token_json = json.dumps(api_token).replace("<", "\\u003c")
+        # depth). The token travels in a <meta> attribute (html-escaped,
+        # quote=True) that the external dashboard script reads — no inline
+        # script, so the CSP needs no inline allowances (hardening slice).
         return (
             DASHBOARD_HTML.replace("__PRODUCT__", _html.escape(PRODUCT_NAME))
             .replace("__BRAND__", _html.escape(BRAND_LINE))
-            .replace("__API_TOKEN_JSON__", token_json)
+            .replace("__API_TOKEN_ATTR__", _html.escape(api_token, quote=True))
         )
+
+    @app.get("/dashboard.css")
+    def dashboard_css() -> Response:
+        return Response(DASHBOARD_CSS, mimetype="text/css; charset=utf-8")
+
+    @app.get("/dashboard.js")
+    def dashboard_js() -> Response:
+        return Response(DASHBOARD_JS, mimetype="application/javascript; charset=utf-8")
 
     # ------------------------------------------------------------------ api
     @app.get("/api/health")

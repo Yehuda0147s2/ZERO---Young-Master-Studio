@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 COMMANDS = (
     "doctor", "providers", "studios", "project", "import", "plan", "approve",
     "reject", "cancel", "pause", "resume", "assets", "backup", "backup-db", "db-status",
-    "db-verify", "restore-db", "demo", "tutorial", "run", "status", "workflows",
+    "db-verify", "restore-db", "demo", "tutorial", "run", "status", "workflows", "trace",
     "pending", "quality", "speak", "transcribe", "character", "web", "version",
 )
 PROJECT_KINDS = ("general", "short", "education", "music", "architecture", "character")
@@ -176,6 +176,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     workflows = sub.add_parser("workflows", help="List workflows")
     workflows.add_argument("--project", default="")
+
+    trace = sub.add_parser(
+        "trace", help="Show the agent orchestration trace (communication graph) of a workflow")
+    trace.add_argument("workflow_id")
 
     sub.add_parser("pending", help="List tasks awaiting approval (approvals inbox)")
 
@@ -387,6 +391,10 @@ def main(argv: list[str] | None = None) -> int:
                     file=sys.stderr,
                 )
             _print_json(studio.workflows(args.project or None))
+            return 0
+
+        if args.command == "trace":
+            _print_json(studio.orchestration_trace(args.workflow_id))
             return 0
 
         if args.command == "pending":

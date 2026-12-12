@@ -77,6 +77,15 @@ class WorkflowEngine:
             if missing:
                 raise ValidationError(f"task {spec.key!r} depends on unknown task(s): {missing}")
         self._assert_acyclic(specs)
+        # Phase 5: inter-agent contract check (known agents only; see
+        # zero/agents/contracts.py). Imported lazily to keep core free of an
+        # agents-package import at module load.
+        from ..agents.contracts import validate_specs
+
+        problems = validate_specs(specs)
+        if problems:
+            raise ValidationError(
+                "agent contract violations: " + "; ".join(problems))
 
         self.projects.get(project_id)
         workflow_id = new_id("wfl")
@@ -159,6 +168,52 @@ class WorkflowEngine:
     def plan(self, workflow_id: str) -> dict[str, Any]:
         row = self.db.one("SELECT plan FROM workflows WHERE id = ?", (workflow_id,))
         return json.loads(row["plan"]) if row else {}
+
+    def trace(self, workflow_id: str) -> dict[str, Any]:
+        """Orchestration trace: the agent communication graph of a workflow.
+
+        Per step: declared contract (provides/soft requires), the output keys
+        actually observed, direct consumers, status and timings. Declared
+        vs observed ``provides`` makes contract drift visible after a run.
+        """
+        from ..agents.contracts import contract_for
+
+        wf = self.get(workflow_id)
+        tasks = self.tasks(workflow_id)
+        consumers: dict[str, list[str]] = {}
+        for task in tasks:
+            for dep in task.depends_on:
+                consumers.setdefault(dep, []).append(task.key)
+        steps: list[dict[str, Any]] = []
+        for task in tasks:
+            contract = contract_for(task.agent)
+            steps.append({
+                "key": task.key,
+                "agent": task.agent,
+                "name": task.name,
+                "status": str(task.status),
+                "attempts": task.attempts,
+                "depends_on": list(task.depends_on),
+                "consumers": sorted(consumers.get(task.key, [])),
+                "declared_provides": sorted(contract.provides) if contract else None,
+                "observed_provides": (
+                    sorted(task.output) if isinstance(task.output, dict) else []),
+                "soft_requires": (
+                    {k: sorted(v) for k, v in contract.soft_requires.items()}
+                    if contract else {}),
+                "started_at": task.started_at,
+                "finished_at": task.finished_at,
+                "summary": task.summary,
+                "error": task.error,
+                "artifacts": len(task.artifacts or []),
+            })
+        return {
+            "workflow_id": wf.id,
+            "name": wf.name,
+            "status": str(wf.status),
+            "project_id": wf.project_id,
+            "steps": steps,
+        }
 
     # ------------------------------------------------------------------ run
     def start(self, workflow_id: str) -> threading.Thread:
@@ -401,6 +456,16 @@ class WorkflowEngine:
                 )
                 self.db.emit("task.completed", {"task": task.name, "summary": result.summary},
                              workflow_id=workflow_id, task_id=task.id, project_id=wf.project_id)
+                # Phase 5 handoff record: who produced what (keys only, never
+                # values) and which tasks will consume it. Makes the agent
+                # communication graph auditable from the event log.
+                consumers = sorted(
+                    t.key for t in self.tasks(workflow_id) if task.key in t.depends_on)
+                self.db.emit("agent.handoff", {
+                    "task": task.name, "key": task.key, "agent": task.agent,
+                    "provides": sorted(result.output) if isinstance(result.output, dict) else [],
+                    "consumers": consumers,
+                }, workflow_id=workflow_id, task_id=task.id, project_id=wf.project_id)
                 return
             except Cancelled:
                 self._update_task(task.id, status=TaskStatus.CANCELLED, finished_at=True,

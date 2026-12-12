@@ -5,7 +5,7 @@ Last updated: 2026-12-12
 
 ## Summary
 
-ZERO 2.0 is **implemented, wired, and tested**: 275/275 tests pass, including
+ZERO 2.0 is **implemented, wired, and tested**: 297/297 tests pass, including
 a full end-to-end pipeline run with the 3D character verified inside the
 exported video, dedicated acceptance tests A–G (educational video, Shorts,
 music, character animation, architecture viz, multi-agent recovery, offline
@@ -149,10 +149,24 @@ container.
   honesty gap in CI). Voice/STT tests skip honestly in CI without
   faster-whisper. No git remote exists yet, so the workflow first runs when
   the branch is pushed; its structure is pinned by regression tests.
+- **Phase 5 agent orchestration & communication (2026-12-12, same branch)**:
+  `zero/agents/contracts.py` pins the previously implicit `msg.dep` wiring
+  as data for all 13 agents — declared `provides`, hard `requires` /
+  `requires_any_of` (with `msg.params` escapes), and documented
+  `soft_requires` — derived from the specialists' actual reads. The engine
+  enforces contracts at `create()` for known agents (unknown test doubles
+  skipped); every deterministic planner kind validates clean. Each task
+  completion emits an `agent.handoff` event (producer output KEYS only,
+  never values, plus consumer task keys), and `engine.trace()` /
+  `studio.orchestration_trace()` / CLI `trace` /
+  `GET /api/workflows/<id>/trace` expose declared-vs-observed graphs.
+  Environment note: drive C: reached 0 bytes free from sibling-project
+  renders under `TOOLS/output/`; the user approved deleting
+  `rea-video-gta6-cheats` (4.1 GB) to unblock testing — ZERO data untouched.
 
 ## Tests
 
-- **275 passed, 0 failed** (`unittest discover`): 90 legacy + 185 new.
+- **297 passed, 0 failed** (`unittest discover`): 90 legacy + 207 new.
 - Highlights: approval-gate restart, cycle rejection, retry-then-succeed,
   cancel during work, recovery requeue (no replay of completed work),
   provider offline refusal, overlay→validator PASS/FAIL pair, full short
@@ -181,7 +195,11 @@ container.
   corrupt-backup rejection, doctor + CLI + web database surfaces), and
   Phase 4 tests in `tests/test_zero_phase4.py` (local CI gate green/red/
   compile-broken behavior, CLI exit codes + report file, workflow triggers/
-  runner/install/packaging-smoke steps pinned).
+  runner/install/packaging-smoke steps pinned), and Phase 5 tests in
+  `tests/test_zero_phase5.py` (contract registry covers exactly the 13
+  specialists, synthetic wiring/any-of/params-escape/producer-mismatch
+  cases, all planner kinds validate clean, create-time rejection, handoff
+  keys-not-values, engine/studio/CLI/web trace surfaces).
 
 ## Known bugs / limitations
 

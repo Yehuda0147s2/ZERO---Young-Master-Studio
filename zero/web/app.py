@@ -410,6 +410,14 @@ def create_app(
         except ZeroError as exc:
             return err(exc)
 
+    @app.get("/api/workflows/<workflow_id>/trace")
+    def workflow_trace(workflow_id: str) -> Any:
+        """Agent orchestration trace: declared vs observed handoff graph."""
+        try:
+            return jsonify(studio.orchestration_trace(workflow_id))
+        except ZeroError as exc:
+            return err(exc)
+
     @app.post("/api/workflows/<workflow_id>/<action>")
     def workflow_action(workflow_id: str, action: str) -> Any:
         engine = studio.engine

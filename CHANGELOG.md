@@ -1,5 +1,34 @@
 # Changelog
 
+## 2.0.1 — Phase 5: Agent orchestration & communication (2026-12-12)
+
+Same branch (`zero-2.0.1-stabilization`). No agent behaviour changes —
+this phase makes the existing communication explicit and enforceable.
+
+- **Agent contracts** (`zero/agents/contracts.py`): for all 13 specialists,
+  declared `provides` output keys, hard `requires` / `requires_any_of`
+  dependency wiring (with `msg.params` escapes, mirroring the agents'
+  param-first fallbacks), and `soft_requires` for best-effort `.get` reads.
+  Derived from the specialists' actual `msg.dep(...)` calls.
+- **Create-time enforcement**: `WorkflowEngine.create()` rejects plans whose
+  known agents have unwired hard dependencies or whose producers don't
+  declare the hard-read output keys. Unknown agents (test doubles, future
+  custom agents) are skipped — contracts are opt-in. Every deterministic
+  planner kind (short/education/music/architecture/character, narrated
+  shorts) validates clean.
+- **Handoff events**: each task completion now emits `agent.handoff` with
+  the producer's output KEYS (never values) and the consuming task keys —
+  the communication graph is auditable from the event log with no content
+  leakage.
+- **Trace surfaces**: `engine.trace()` / `studio.orchestration_trace()`,
+  CLI `trace <workflow_id>`, `GET /api/workflows/<id>/trace` — declared vs
+  observed provides, consumers, soft requires, status, timings.
+- **Tests**: `tests/test_zero_phase5.py` — 22 tests. Full suite: 297.
+- **Environment**: C: hit 0 bytes free (sibling-project renders under
+  `TOOLS/output/`); two acceptance ffmpeg fixtures failed ENOSPC mid-run.
+  User approved deleting `TOOLS/output/rea-video-gta6-cheats` (4.1 GB);
+  ZERO repo/data untouched. Re-run: 297/297 OK.
+
 ## 2.0.1 — Phase 4: Continuous integration (2026-12-12)
 
 Same branch (`zero-2.0.1-stabilization`).

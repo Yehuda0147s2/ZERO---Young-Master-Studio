@@ -181,6 +181,10 @@ class ZeroStudio:
     def workflow(self, workflow_id: str) -> dict[str, Any]:
         return self.engine.report(workflow_id)
 
+    def orchestration_trace(self, workflow_id: str) -> dict[str, Any]:
+        """Agent communication graph for a workflow (declared vs observed)."""
+        return self.engine.trace(workflow_id)
+
     def workflows(self, project_id: str | None = None, limit: int = 50) -> list[dict[str, Any]]:
         return [w.to_dict() for w in self.engine.list(project_id, limit)]
 

@@ -98,6 +98,8 @@ class TestCliAllowlists(unittest.TestCase):
                 argv.append("prj_x")
             if command == "restore-db":
                 argv.append("backup.db")
+            if command == "trace":
+                argv.append("wfl_x")
             if command == "speak":
                 argv += ["hi", "--out", "x.wav"]
             if command == "transcribe":

@@ -28,7 +28,12 @@ phase's tests pass; Phases 3–16 stay untouched until Phase 2 is verified.
   closes the Phase 2 wheel-build gap in CI, compile, full suite). No git
   remote yet — workflow activates on first push; structure pinned by tests.
   8 regression tests; full suite 275 passing.
-- [ ] **Phase 5 — Agent orchestration & communication**
+- [x] **Phase 5 — Agent orchestration & communication**: `msg.dep` wiring
+  pinned as data (`zero/agents/contracts.py`, all 13 agents: provides /
+  hard requires / any-of with param escapes / soft requires), enforced at
+  workflow creation for known agents (opt-in for unknown), `agent.handoff`
+  events (output keys only) per completion, and trace surfaces (engine,
+  studio, CLI `trace`, web). 22 regression tests; full suite 297 passing.
 - [ ] **Phase 6 — Production Director**
 - [ ] **Phase 7 — Shared production timeline**
 - [ ] **Phase 8 — Young Master character intelligence**

@@ -55,7 +55,7 @@ ZERO/
 │   ├── agents/           #   13 specialist agents (thin adapters over studios)
 │   └── web/              #   Flask dashboard + JSON API + SSE events
 ├── sources/clips.yaml    # 1.x CC-licensed clip list (unchanged)
-├── tests/                # unittest suites (333 tests, incl. acceptance A–G + voice/voiceover/tutorial/scripted/phases 2–8)
+├── tests/                # unittest suites (341 tests, incl. acceptance A–G + voice/voiceover/tutorial/scripted/phases 2–9)
 ├── docs/                 # health report, architecture, guides, status
 └── studio_data/          # runtime data (DB, projects) — git-ignored
 ```
@@ -99,7 +99,7 @@ $env:PYTHONIOENCODING="utf-8"
 $py = "..\YoungKushVideoStudio\.venv\Scripts\python.exe"
 
 & $py -m compileall -q zero processing studio.py     # syntax check
-& $py -m unittest discover -s tests -t .             # full suite (333 tests)
+& $py -m unittest discover -s tests -t .             # full suite (341 tests)
 & $py tools/run_ci.py                                 # local CI gate (compile + suite + ci-report.json)
 & $py studio.py tutorial                             # narrated tutorial video (self-produced)
 & $py studio.py doctor                               # toolchain + readiness

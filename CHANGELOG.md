@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.0.1 — Phase 9: Video & Shorts pipeline (2026-12-12)
+
+Same branch (`zero-2.0.1-stabilization`). Read-only preflight; no rendering.
+
+- **Shorts preflight** (`zero/shorts_pipeline.py`): FFmpeg/FFprobe/title-font
+  checks; footage presence and duration-vs-narration cover (scripted
+  estimates via ``scripting`` timings or an explicit duration); Phase 8
+  character readiness (required or warning); Phase 5 contract validation;
+  ``ShortSpec`` defaults (1080x1920 @ 30 fps, CRF 20, medium); scripted
+  section start/end boundaries; deterministic ``<slug>.mp4`` output naming;
+  ``can_render``/``blockers`` verdict.
+- **Surfaces**: ``studio.shorts_preflight()``, CLI ``shorts-preflight``
+  (exit 1 when blocked), ``POST /api/projects/<id>/shorts/preflight``.
+- **Tests**: ``tests/test_zero_phase9.py`` — 8 tests. Full suite: 341.
+
 ## 2.0.1 — Phase 8: Young Master character intelligence (2026-12-12)
 
 Same branch (`zero-2.0.1-stabilization`). Read-only analysis; no rendering,

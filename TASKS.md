@@ -52,7 +52,11 @@ phase's tests pass; Phases 3–16 stay untouched until Phase 2 is verified.
   preset, motion classes, placement fit + caption safety, per-role pose
   plan, suggestions/`ready`); studio + CLI + web surfaces. 13 regression
   tests; full suite 333 passing.
-- [ ] **Phase 9 — Video & Shorts pipeline**
+- [x] **Phase 9 — Video & Shorts pipeline**: read-only `zero/shorts_pipeline.py`
+  preflight (toolchain/font, footage presence + duration cover vs narration
+  estimates, character readiness, contracts, `ShortSpec` defaults, scripted
+  timings, deterministic output name, `can_render` verdict); studio + CLI
+  `shorts-preflight` + web surfaces. 8 regression tests; full suite 341 passing.
 - [ ] **Phase 10 — Music Studio**
 - [ ] **Phase 11 — Learning Intelligence**
 - [ ] **Phase 12 — 3D & Architecture Studio**

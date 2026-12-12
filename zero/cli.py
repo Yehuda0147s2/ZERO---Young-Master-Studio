@@ -26,7 +26,7 @@ COMMANDS = (
     "doctor", "providers", "studios", "project", "import", "plan", "approve",
     "reject", "cancel", "pause", "resume", "assets", "backup", "backup-db", "db-status",
     "db-verify", "restore-db", "demo", "tutorial", "run", "status", "workflows", "trace",
-    "brief", "shared-timeline", "character-intelligence", "pending", "quality", "speak", "transcribe", "character", "web", "version",
+    "brief", "shared-timeline", "character-intelligence", "shorts-preflight", "pending", "quality", "speak", "transcribe", "character", "web", "version",
 )
 PROJECT_KINDS = ("general", "short", "education", "music", "architecture", "character")
 CAPABILITIES = ("text", "structured", "image", "video", "tts", "stt")
@@ -238,6 +238,17 @@ def build_parser() -> argparse.ArgumentParser:
                        help="comma-separated script roles, e.g. hook,body,cta")
     charI.add_argument("--width", type=_bounded_int("width", 64, 7680), default=1080)
     charI.add_argument("--height", type=_bounded_int("height", 64, 7680), default=1920)
+
+    shorts = sub.add_parser(
+        "shorts-preflight",
+        help="Shorts pipeline preflight: toolchain, footage, character, render spec")
+    shorts.add_argument("project")
+    shorts.add_argument("request")
+    shorts.add_argument("--options", default="", help="JSON options object")
+    shorts.add_argument("--no-character", action="store_true",
+                        help="do not require the Young Master character")
+    shorts.add_argument("--duration", type=float, default=0,
+                        help="estimated narration seconds (0 = unknown)")
 
     web = sub.add_parser("web", help="Start the web dashboard")
     web.add_argument("--host", default="", type=_loopback_host)
@@ -502,6 +513,14 @@ def main(argv: list[str] | None = None) -> int:
                 width=args.width, height=args.height)
             _print_json(report)
             return 0 if report["ready"] else 1
+
+        if args.command == "shorts-preflight":
+            report = studio.shorts_preflight(
+                args.project, args.request, options=_options(args.options),
+                require_character=not args.no_character,
+                duration=args.duration or None)
+            _print_json(report)
+            return 0 if report["can_render"] else 1
 
         if args.command == "web":
             from .web import create_app

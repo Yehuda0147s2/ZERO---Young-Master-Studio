@@ -5,7 +5,7 @@ Last updated: 2026-12-12
 
 ## Summary
 
-ZERO 2.0 is **implemented, wired, and tested**: 333/333 tests pass, including
+ZERO 2.0 is **implemented, wired, and tested**: 341/341 tests pass, including
 a full end-to-end pipeline run with the 3D character verified inside the
 exported video, dedicated acceptance tests A–G (educational video, Shorts,
 music, character animation, architecture viz, multi-agent recovery, offline
@@ -193,10 +193,19 @@ container.
   exported-presence proof stay with Character Studio/compositor. Surfaced
   via `studio.character_intelligence()`, CLI `character-intelligence`, and
   `GET /api/projects/<id>/character-intelligence`.
+- **Phase 9 Video & Shorts pipeline (2026-12-12, same branch)**:
+  `zero/shorts_pipeline.py` adds a read-only render preflight over the
+  existing pipeline — FFmpeg/FFprobe/font checks, footage presence and
+  duration-vs-narration cover (script estimates or explicit duration),
+  Phase 8 character readiness, contract validation, the `ShortSpec`
+  defaults (1080×1920/30/CRF 20), scripted section timings, deterministic
+  output naming, and a `can_render` verdict. Surfaced via
+  `studio.shorts_preflight()`, CLI `shorts-preflight`, and
+  `POST /api/projects/<id>/shorts/preflight`.
 
 ## Tests
 
-- **333 passed, 0 failed** (`unittest discover`): 90 legacy + 243 new.
+- **341 passed, 0 failed** (`unittest discover`): 90 legacy + 251 new.
 - Highlights: approval-gate restart, cycle rejection, retry-then-succeed,
   cancel during work, recovery requeue (no replay of completed work),
   provider offline refusal, overlay→validator PASS/FAIL pair, full short
@@ -238,7 +247,10 @@ container.
   allowlist, save round-trip, CLI/web surfaces), and Phase 8 tests in
   `tests/test_zero_phase8.py` (preset detection draft/final/custom, default
   and project-defined spec analysis, motion classes, pose plans, placement
-  problems on small frames, CLI/web surfaces).
+  problems on small frames, CLI/web surfaces), and Phase 9 tests in
+  `tests/test_zero_phase9.py` (spec defaults, missing-footage blockers,
+  scripted timings/estimates, character severity toggle, duration
+  validation, CLI exit code, web validation).
 
 ## Known bugs / limitations
 

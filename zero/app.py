@@ -271,6 +271,23 @@ class ZeroStudio:
         return CharacterIntelligence(self).analyze(
             project_id, roles=roles, width=width, height=height)
 
+    # ------------------------------------------------------------- shorts pipeline
+    def shorts_preflight(
+        self,
+        project_id: str,
+        request: str,
+        *,
+        options: dict[str, Any] | None = None,
+        require_character: bool = True,
+        duration: float | None = None,
+    ) -> dict[str, Any]:
+        """Render preflight/manifest for a short (Phase 9). Read-only."""
+        from .shorts_pipeline import ShortsPipeline
+
+        return ShortsPipeline(self).preflight(
+            project_id, request, options=options,
+            require_character=require_character, duration=duration)
+
     def workflows(self, project_id: str | None = None, limit: int = 50) -> list[dict[str, Any]]:
         return [w.to_dict() for w in self.engine.list(project_id, limit)]
 

@@ -107,6 +107,8 @@ class TestCliAllowlists(unittest.TestCase):
             if command == "character-intelligence":
                 argv.append("--project")
                 argv.append("prj_x")
+            if command == "shorts-preflight":
+                argv += ["prj_x", "a request"]
             if command == "speak":
                 argv += ["hi", "--out", "x.wav"]
             if command == "transcribe":

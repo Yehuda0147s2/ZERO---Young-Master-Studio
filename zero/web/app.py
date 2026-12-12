@@ -521,6 +521,32 @@ def create_app(
         except ZeroError as exc:
             return err(exc)
 
+    @app.post("/api/projects/<project_id>/shorts/preflight")
+    def shorts_preflight(project_id: str) -> Any:
+        """Shorts pipeline preflight (Phase 9): checks + render spec + verdict."""
+        data = request.get_json(silent=True) or {}
+        request_text = data.get("request")
+        options = data.get("options") or {}
+        require_character = data.get("require_character", True)
+        duration = data.get("duration")
+        if not isinstance(request_text, str) or not request_text.strip():
+            return err(ValidationError("request is required"))
+        if len(request_text) > 4000:
+            return err(ValidationError("request must be at most 4000 characters"))
+        if not isinstance(options, dict):
+            return err(ValidationError("options must be an object"))
+        if not isinstance(require_character, bool):
+            return err(ValidationError("require_character must be a boolean"))
+        if duration is not None and (
+                isinstance(duration, bool) or not isinstance(duration, (int, float))):
+            return err(ValidationError("duration must be a number of seconds"))
+        try:
+            return jsonify(studio.shorts_preflight(
+                project_id, request_text, options=options,
+                require_character=require_character, duration=duration))
+        except ZeroError as exc:
+            return err(exc)
+
     @app.post("/api/workflows/<workflow_id>/<action>")
     def workflow_action(workflow_id: str, action: str) -> Any:
         engine = studio.engine

@@ -1,0 +1,55 @@
+# ZERO continuous integration.
+#
+# Runs on Windows because two capabilities are platform-bound: SAPI TTS
+# (voice tests skip honestly when no provider is present) and the
+# faster-whisper round-trip (skipped here — the optional extra and a cached
+# model are not installed in CI). FFmpeg is required by the render tests.
+#
+# The `pip install .` step is the packaging smoke test that cannot run in
+# the offline development venv (no pip/setuptools there): it proves a
+# fresh-environment install plus the `zero-studio` console script work.
+name: ZERO CI
+
+"on":
+  push:
+    branches: [main, zero-2.0.1-stabilization]
+  pull_request:
+
+concurrency:
+  group: zero-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      PYTHONIOENCODING: "utf-8"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install FFmpeg
+        run: choco install ffmpeg -y --no-progress
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Install ZERO (packaging smoke test)
+        run: |
+          python -m pip install .
+          zero-studio version
+
+      - name: Compile check
+        run: python -m compileall -q zero processing studio.py tests
+
+      - name: Run full test suite
+        run: python -m unittest discover -s tests -t .

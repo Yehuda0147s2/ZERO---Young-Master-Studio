@@ -1,5 +1,24 @@
 # Changelog
 
+## 2.0.1 — Phase 4: Continuous integration (2026-12-12)
+
+Same branch (`zero-2.0.1-stabilization`).
+
+- **Local CI gate** `tools/run_ci.py`: compileall + full `unittest discover`
+  with durations/counts and a failure tail, JSON report to `ci-report.json`
+  (git-ignored), exit 0 only when compile and every test pass. Test step is
+  skipped when compilation fails.
+- **GitHub Actions workflow** `.github/workflows/zero-ci.yml`:
+  windows-latest, Python 3.12 (pip cache), FFmpeg via Chocolatey,
+  `pip install -r requirements.txt`, then a fresh-install packaging smoke
+  step (`pip install .` + `zero-studio version`) — proving on a networked
+  runner what the offline dev venv (no pip/setuptools) cannot. Compile +
+  full suite follow. Voice/STT tests skip honestly without faster-whisper.
+  There is no git remote yet, so the workflow activates on first push.
+- **Tests**: `tests/test_zero_phase4.py` — 8 tests (gate green/red/
+  compile-broken on synthetic suites, CLI exit codes + report file,
+  workflow triggers/runner/install/packaging steps pinned). Full suite: 275.
+
 ## 2.0.1 — Phase 3: Database integrity & backups (2026-12-12)
 
 Same branch (`zero-2.0.1-stabilization`), verified against the live

@@ -38,3 +38,6 @@ assets/cc/
 *.log
 ZERO_Tutorial_First_Short.mp4
 ZERO_Tutorial_First_Short.srt
+
+# Phase 4: local CI gate report is a runtime artifact
+ci-report.json

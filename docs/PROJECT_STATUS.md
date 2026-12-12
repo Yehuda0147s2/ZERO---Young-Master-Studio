@@ -5,7 +5,7 @@ Last updated: 2026-12-12
 
 ## Summary
 
-ZERO 2.0 is **implemented, wired, and tested**: 267/267 tests pass, including
+ZERO 2.0 is **implemented, wired, and tested**: 275/275 tests pass, including
 a full end-to-end pipeline run with the 3D character verified inside the
 exported video, dedicated acceptance tests A–G (educational video, Shorts,
 music, character animation, architecture viz, multi-agent recovery, offline
@@ -139,10 +139,20 @@ container.
   `ZERO_DATA_DIR` env leak in `test_zero_config_db` that made all later
   suites share one scratch DB (counts 15/18 vs 1/2) — leak fixed and
   Phase 3 studio tests now scrub data-dir env vars defensively.
+- **Phase 4 continuous integration (2026-12-12, same branch)**: local gate
+  `tools/run_ci.py` (compileall + full `unittest discover`, JSON
+  `ci-report.json`, exit 0/1) mirroring a new GitHub Actions workflow
+  `.github/workflows/zero-ci.yml` (windows-latest, Python 3.12, FFmpeg via
+  Chocolatey, `pip install -r requirements.txt`, and a fresh-install
+  packaging smoke step — `pip install .` + `zero-studio version` — that the
+  offline dev venv cannot perform; this closes the Phase 2 "no wheel build"
+  honesty gap in CI). Voice/STT tests skip honestly in CI without
+  faster-whisper. No git remote exists yet, so the workflow first runs when
+  the branch is pushed; its structure is pinned by regression tests.
 
 ## Tests
 
-- **267 passed, 0 failed** (`unittest discover`): 90 legacy + 177 new.
+- **275 passed, 0 failed** (`unittest discover`): 90 legacy + 185 new.
 - Highlights: approval-gate restart, cycle rejection, retry-then-succeed,
   cancel during work, recovery requeue (no replay of completed work),
   provider offline refusal, overlay→validator PASS/FAIL pair, full short
@@ -168,7 +178,10 @@ container.
   `tests/test_zero_phase3.py` (schema/integrity reporting, read-only file
   verification, legacy-DB migration with pre-backup and data intact,
   interrupted-transaction rollback, verified backup/restore round-trip,
-  corrupt-backup rejection, doctor + CLI + web database surfaces).
+  corrupt-backup rejection, doctor + CLI + web database surfaces), and
+  Phase 4 tests in `tests/test_zero_phase4.py` (local CI gate green/red/
+  compile-broken behavior, CLI exit codes + report file, workflow triggers/
+  runner/install/packaging-smoke steps pinned).
 
 ## Known bugs / limitations
 

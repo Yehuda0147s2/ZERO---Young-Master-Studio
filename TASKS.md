@@ -21,7 +21,13 @@ phase's tests pass; Phases 3–16 stay untouched until Phase 2 is verified.
   proven on temp studios. 15 regression tests; full suite 267 passing.
   Also fixed a pre-existing `ZERO_DATA_DIR` env leak in
   `test_zero_config_db` that made later suites share one scratch DB.
-- [ ] **Phase 4 — Continuous integration**
+- [x] **Phase 4 — Continuous integration**: local gate `tools/run_ci.py`
+  (compile + full suite, JSON report, exit codes) and GitHub Actions
+  workflow `.github/workflows/zero-ci.yml` (windows-latest, Python 3.12,
+  FFmpeg, requirements install, fresh `pip install .` packaging smoke that
+  closes the Phase 2 wheel-build gap in CI, compile, full suite). No git
+  remote yet — workflow activates on first push; structure pinned by tests.
+  8 regression tests; full suite 275 passing.
 - [ ] **Phase 5 — Agent orchestration & communication**
 - [ ] **Phase 6 — Production Director**
 - [ ] **Phase 7 — Shared production timeline**

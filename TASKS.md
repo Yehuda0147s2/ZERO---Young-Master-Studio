@@ -83,5 +83,9 @@ phase's tests pass; Phases 3–16 stay untouched until Phase 2 is verified.
   providers/studios/events + derived attention), studio + CLI
   `command-center` + web endpoint + dashboard card. 6 regression tests;
   full suite 388 passing.
-- [ ] **Phase 15 — Performance optimization**
+- [x] **Phase 15 — Performance optimization**: vectorised flat-shading
+  pre-pass + flat-colour raster shortcut in `zero/render3d.py`
+  (pixel-identical, hash-pinned; smooth path untouched), plus
+  `zero/performance.py` timed budgets; studio + CLI `perf` + web surfaces.
+  8 regression tests; full suite 396 passing.
 - [ ] **Phase 16 — End-to-end testing & release**

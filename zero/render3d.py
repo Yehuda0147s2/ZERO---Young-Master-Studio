@@ -245,33 +245,66 @@ class Renderer:
         focal = (h / 2.0) / np.tan(np.radians(self.camera.fov) / 2.0)
         cx, cy = w / 2.0, h / 2.0
 
-        for tri in triangles:
-            normal = tri.normal()
-            # Back-face culling: all shapes here are closed, so this is safe and
-            # roughly halves the rasterisation work.
-            centroid = (tri.a + tri.b + tri.c) / 3.0
-            if float(np.dot(normal, eye - centroid)) <= 0.0:
-                continue
-            if tri.emissive > 0:
-                rgb_v = np.tile(np.array(tri.color, dtype=np.float64) * tri.emissive, (3, 1))
-                rgb_v = np.clip(rgb_v, 0, 255)
-            elif self.smooth and vertex_normals is not None:
-                rgb_v = np.stack([
-                    self._shade_vertex(tri, vertex, vertex_normals, eye)
-                    for vertex in tri.vertices()
-                ])
-            else:
-                shade = self.ambient + (1.0 - self.ambient) * max(
-                    0.0, float(np.dot(normal, self.light)))
-                rgb_v = np.tile(
-                    np.clip(np.array(tri.color, dtype=np.float64) * shade, 0, 255), (3, 1))
-            local = tri.vertices() - eye
-            cam = np.stack([local @ right, local @ up, local @ forward], axis=1)
-            if np.any(cam[:, 2] <= 0.05):
-                continue
-            sx = cx + focal * cam[:, 0] / cam[:, 2]
-            sy = cy - focal * cam[:, 1] / cam[:, 2]
-            self._raster(color, alpha, depth, np.stack([sx, sy], axis=1), cam[:, 2], rgb_v)
+        if not self.smooth and triangles:
+            # Vectorised flat-shading pre-pass (Phase 15): normals, back-face
+            # culling, camera-space projection and per-face shade for every
+            # triangle in a few array ops instead of dozens of tiny ones.
+            # The rasteriser, triangle order and shading maths are unchanged;
+            # only the per-triangle bookkeeping is batched.
+            verts_all = np.stack([tri.vertices() for tri in triangles])
+            normals = np.cross(verts_all[:, 1] - verts_all[:, 0],
+                               verts_all[:, 2] - verts_all[:, 0])
+            lengths = np.linalg.norm(normals, axis=1)
+            normals = np.divide(
+                normals, lengths[:, None],
+                out=np.zeros_like(normals), where=lengths[:, None] > 0)
+            centroids = verts_all.mean(axis=1)
+            facing = np.einsum("ij,ij->i", normals, eye - centroids) > 0.0
+            local_all = verts_all - eye
+            cam_x = np.einsum("nvi,i->nv", local_all, right)
+            cam_y = np.einsum("nvi,i->nv", local_all, up)
+            cam_z = np.einsum("nvi,i->nv", local_all, forward)
+            valid = facing & np.all(cam_z > 0.05, axis=1)
+            colors = np.asarray([tri.color for tri in triangles], dtype=np.float64)
+            emissive = np.asarray([float(tri.emissive) for tri in triangles])
+            diffuse = np.clip(normals @ self.light, 0.0, None)
+            shade = self.ambient + (1.0 - self.ambient) * diffuse
+            factors = np.where(emissive > 0, emissive, shade)
+            rgb_faces = np.clip(colors * factors[:, None], 0, 255)
+            for i in np.nonzero(valid)[0]:
+                sx = cx + focal * cam_x[i] / cam_z[i]
+                sy = cy - focal * cam_y[i] / cam_z[i]
+                self._raster(color, alpha, depth, np.stack([sx, sy], axis=1),
+                             cam_z[i], np.tile(rgb_faces[i], (3, 1)))
+        else:
+            for tri in triangles:
+                verts = tri.vertices()
+                normal = tri.normal()
+                # Back-face culling: all shapes here are closed, so this is safe and
+                # roughly halves the rasterisation work.
+                centroid = verts.sum(axis=0) / 3.0
+                if float(np.dot(normal, eye - centroid)) <= 0.0:
+                    continue
+                if tri.emissive > 0:
+                    rgb_v = np.tile(np.array(tri.color, dtype=np.float64) * tri.emissive, (3, 1))
+                    rgb_v = np.clip(rgb_v, 0, 255)
+                elif self.smooth and vertex_normals is not None:
+                    rgb_v = np.stack([
+                        self._shade_vertex(tri, vertex, vertex_normals, eye)
+                        for vertex in verts
+                    ])
+                else:
+                    shade = self.ambient + (1.0 - self.ambient) * max(
+                        0.0, float(np.dot(normal, self.light)))
+                    rgb_v = np.tile(
+                        np.clip(np.array(tri.color, dtype=np.float64) * shade, 0, 255), (3, 1))
+                local = verts - eye
+                cam = np.stack([local @ right, local @ up, local @ forward], axis=1)
+                if np.any(cam[:, 2] <= 0.05):
+                    continue
+                sx = cx + focal * cam[:, 0] / cam[:, 2]
+                sy = cy - focal * cam[:, 1] / cam[:, 2]
+                self._raster(color, alpha, depth, np.stack([sx, sy], axis=1), cam[:, 2], rgb_v)
 
         rgba = np.zeros((h, w, 4), dtype=np.uint8)
         rgba[..., :3] = np.clip(color, 0, 255).astype(np.uint8)
@@ -387,10 +420,15 @@ class Renderer:
         region_depth[visible] = tri_depth[visible]
         region_color = color[y0:y1, x0:x1]
         # Barycentric interpolation of per-vertex colours (smooth shading);
-        # with flat shading all three vertex colours are identical.
-        interp = (w0[..., None] * rgb[0] + w1[..., None] * rgb[1]
-                  + w2[..., None] * rgb[2]).astype(np.float32)
-        region_color[visible] = interp[visible]
+        # with flat shading all three vertex colours are identical, so the
+        # interpolation collapses to that colour (weights sum to 1) — skip
+        # the full-region blends entirely (Phase 15).
+        if np.array_equal(rgb[0], rgb[1]) and np.array_equal(rgb[0], rgb[2]):
+            region_color[visible] = rgb[0].astype(np.float32)
+        else:
+            interp = (w0[..., None] * rgb[0] + w1[..., None] * rgb[1]
+                      + w2[..., None] * rgb[2]).astype(np.float32)
+            region_color[visible] = interp[visible]
         region_alpha = alpha[y0:y1, x0:x1]
         region_alpha[visible] = 1.0
 

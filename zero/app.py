@@ -369,6 +369,13 @@ class ZeroStudio:
 
         return CommandCenter(self).snapshot(limit=limit, project_id=project_id)
 
+    # ------------------------------------------------------------------ performance
+    def performance_report(self, repeats: int = 3) -> dict[str, Any]:
+        """Timed operator surfaces vs budgets (Phase 15). Informational."""
+        from .performance import PerformanceReport
+
+        return PerformanceReport(self).build(repeats=repeats)
+
     # ------------------------------------------------------------------ voice
     def speak(
         self, text: str, out_path: str | Path, *, voice: str = "", rate: int | None = None,

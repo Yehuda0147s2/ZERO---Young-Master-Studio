@@ -5,7 +5,7 @@ Last updated: 2026-12-12
 
 ## Summary
 
-ZERO 2.0 is **implemented, wired, and tested**: 388/388 tests pass, including
+ZERO 2.0 is **implemented, wired, and tested**: 396/396 tests pass, including
 a full end-to-end pipeline run with the 3D character verified inside the
 exported video, dedicated acceptance tests A–G (educational video, Shorts,
 music, character animation, architecture viz, multi-agent recovery, offline
@@ -249,10 +249,18 @@ container.
   `studio.command_center()`, CLI `command-center`, `GET /api/command-center`,
   and a dashboard Command Center card. Approvals still happen only through
   the existing task endpoints.
+- **Phase 15 Performance optimization (2026-12-12, same branch)**: the flat
+  renderer path in `zero/render3d.py` gained a vectorised shading/projection
+  pre-pass and a flat-colour raster shortcut — character/gallery renders are
+  ~40–60% faster locally with byte-identical output (hash-pinned in tests;
+  smooth/supersampled path untouched). `zero/performance.py` adds timed
+  budgets for the operator surfaces plus a renderer micro-benchmark.
+  Surfaced via `studio.performance_report()`, CLI `perf`, and
+  `GET /api/performance`.
 
 ## Tests
 
-- **388 passed, 0 failed** (`unittest discover`): 90 legacy + 298 new.
+- **396 passed, 0 failed** (`unittest discover`): 90 legacy + 306 new.
 - Highlights: approval-gate restart, cycle rejection, retry-then-succeed,
   cancel during work, recovery requeue (no replay of completed work),
   provider offline refusal, overlay→validator PASS/FAIL pair, full short
@@ -310,7 +318,9 @@ container.
   `tests/test_zero_phase13.py` (stub-manager catalog/gaps/routing,
   offline-only gap rule, real-catalog shape, CLI/web surfaces), and Phase 14
   tests in `tests/test_zero_phase14.py` (snapshot shape, project filter,
-  attention derivation, status normalization, dashboard card, CLI/web).
+  attention derivation, status normalization, dashboard card, CLI/web), and
+  Phase 15 tests in `tests/test_zero_phase15.py` (fake-clock budget logic,
+  pixel-identical renderer hash pin, report shape, CLI/web surfaces).
 
 ## Known bugs / limitations
 

@@ -128,6 +128,9 @@ class TestCliAllowlists(unittest.TestCase):
             if command == "command-center":
                 argv.append("--limit")
                 argv.append("5")
+            if command == "perf":
+                argv.append("--repeats")
+                argv.append("1")
             if command == "speak":
                 argv += ["hi", "--out", "x.wav"]
             if command == "transcribe":

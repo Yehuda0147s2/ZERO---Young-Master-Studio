@@ -401,6 +401,19 @@ def create_app(
         except ZeroError as exc:
             return err(exc)
 
+    @app.get("/api/performance")
+    def performance() -> Any:
+        """Timed operator surfaces vs budgets (Phase 15). Informational."""
+        raw_repeats = request.args.get("repeats") or "3"
+        try:
+            repeats = int(raw_repeats)
+        except (TypeError, ValueError):
+            return err(ValidationError("repeats must be an integer"))
+        try:
+            return jsonify(studio.performance_report(repeats=repeats))
+        except ZeroError as exc:
+            return err(exc)
+
     @app.get("/api/workflows")
     def workflows() -> Any:
         project_id = request.args.get("project_id") or None

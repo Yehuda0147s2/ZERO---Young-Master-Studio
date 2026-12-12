@@ -26,7 +26,7 @@ COMMANDS = (
     "doctor", "providers", "studios", "project", "import", "plan", "approve",
     "reject", "cancel", "pause", "resume", "assets", "backup", "backup-db", "db-status",
     "db-verify", "restore-db", "demo", "tutorial", "run", "status", "workflows", "trace",
-    "brief", "shared-timeline", "character-intelligence", "shorts-preflight", "music-plan", "music-analyze", "learning-analyze", "learning-preview", "scene-plan", "architecture-analyze", "provider-registry", "command-center", "pending", "quality", "speak", "transcribe", "character", "web", "version",
+    "brief", "shared-timeline", "character-intelligence", "shorts-preflight", "music-plan", "music-analyze", "learning-analyze", "learning-preview", "scene-plan", "architecture-analyze", "provider-registry", "command-center", "perf", "pending", "quality", "speak", "transcribe", "character", "web", "version",
 )
 PROJECT_KINDS = ("general", "short", "education", "music", "architecture", "character")
 CAPABILITIES = ("text", "structured", "image", "video", "tts", "stt")
@@ -104,6 +104,10 @@ def build_parser() -> argparse.ArgumentParser:
         help="Unified operator snapshot: doctor, projects, workflows, approvals, providers (read-only)")
     cc.add_argument("--limit", type=_bounded_int("limit", 1, 100), default=20)
     cc.add_argument("--project", default="", help="limit the snapshot to one project")
+
+    perf = sub.add_parser(
+        "perf", help="Time operator surfaces against performance budgets (informational)")
+    perf.add_argument("--repeats", type=_bounded_int("repeats", 1, 10), default=3)
 
     sub.add_parser("studios", help="List the thirteen studios")
 
@@ -374,6 +378,11 @@ def main(argv: list[str] | None = None) -> int:
             _print_json(studio.command_center(
                 limit=args.limit, project_id=args.project or None))
             return 0
+
+        if args.command == "perf":
+            report = studio.performance_report(repeats=args.repeats)
+            _print_json(report)
+            return 0 if report["within_budgets"] else 1
 
         if args.command == "project":
             if args.project_command == "create":

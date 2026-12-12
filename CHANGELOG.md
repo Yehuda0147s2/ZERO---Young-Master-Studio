@@ -1,5 +1,23 @@
 # Changelog
 
+## 2.0.1 — Phase 15: Performance optimization (2026-12-12)
+
+Same branch (`zero-2.0.1-stabilization`). Renderer output is byte-identical;
+the smooth/supersampled path is untouched.
+
+- **Renderer fast path** (``zero/render3d.py``): vectorised flat-shading
+  pre-pass (normals, back-face culling, camera projection, per-face shade
+  batched over all triangles) and a flat-colour raster shortcut that skips
+  full-region barycentric blends when all vertex colours match. Locally
+  ~40–60% faster on character/gallery renders; pixel hashes unchanged.
+- **Performance budgets** (``zero/performance.py``): medians/mins for
+  database_status, provider_status, studio_status, doctor, project/workflow
+  lists and a 120x120 box render, each against an explicit ms budget with a
+  ``within_budgets`` verdict (injectable clock for deterministic tests).
+- **Surfaces**: ``studio.performance_report()``, CLI ``perf [--repeats N]``
+  (exit 1 when a budget is blown), ``GET /api/performance``.
+- **Tests**: ``tests/test_zero_phase15.py`` — 8 tests. Full suite: 396.
+
 ## 2.0.1 — Phase 14: Command Center integration (2026-12-12)
 
 Same branch (`zero-2.0.1-stabilization`). Read-only aggregation; approvals

@@ -127,9 +127,10 @@ class TestEmptyTimeline(unittest.TestCase):
         self.assertIn("music.json", PROJECT_DOCUMENTS)
 
     def test_project_documents_set(self):
-        self.assertEqual(len(PROJECT_DOCUMENTS), 11)
+        self.assertEqual(len(PROJECT_DOCUMENTS), 12)
         self.assertIn("script.json", PROJECT_DOCUMENTS)
         self.assertIn("production.json", PROJECT_DOCUMENTS)
+        self.assertIn("production_timeline.json", PROJECT_DOCUMENTS)
 
 
 class TestUtcnow(unittest.TestCase):

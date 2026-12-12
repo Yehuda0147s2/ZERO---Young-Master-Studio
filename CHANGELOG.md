@@ -1,5 +1,23 @@
 # Changelog
 
+## 2.0.1 — Phase 7: Shared production timeline (2026-12-12)
+
+Same branch (`zero-2.0.1-stabilization`). Additive read model; the edit
+timeline and briefs are never mutated by building a snapshot.
+
+- **Shared timeline** (`zero/production_timeline.py`):
+  `SharedProductionTimeline.build()` composes the Timeline Studio edit view
+  (tracks, clip counts/durations, markers, validation) with production
+  stages from a fresh Phase 6 brief or the saved `production.json`, plus
+  live per-step states/attempts/timings from `engine.trace()` when a
+  workflow id is given. Cross-project workflow ids are rejected.
+- **Persistence**: snapshots save as allowlisted `production_timeline.json`
+  (`PROJECT_DOCUMENTS` count 12).
+- **Surfaces**: `studio.shared_timeline()` / `save_shared_timeline()`, CLI
+  `shared-timeline` (exit 1 when edit validation fails),
+  `GET|POST /api/projects/<id>/shared-timeline`.
+- **Tests**: `tests/test_zero_phase7.py` — 11 tests. Full suite: 320.
+
 ## 2.0.1 — Phase 6: Production Director (2026-12-12)
 
 Same branch (`zero-2.0.1-stabilization`). Additive pre-production layer; no

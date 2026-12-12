@@ -218,6 +218,44 @@ class ZeroStudio:
             project_id, request, kind=kind, options=options, use_model=use_model)
         return {"brief": brief, "path": director.save_brief(project_id, brief)}
 
+    # --------------------------------------------------- shared production timeline
+    def shared_timeline(
+        self,
+        project_id: str,
+        *,
+        workflow_id: str | None = None,
+        request: str | None = None,
+        kind: str = "short",
+        options: dict[str, Any] | None = None,
+        use_model: bool = False,
+    ) -> dict[str, Any]:
+        """Shared edit + production-stage snapshot for a project (Phase 7)."""
+        from .production_timeline import SharedProductionTimeline
+
+        return SharedProductionTimeline(self).build(
+            project_id, workflow_id=workflow_id, request=request,
+            kind=kind, options=options, use_model=use_model)
+
+    def save_shared_timeline(
+        self,
+        project_id: str,
+        *,
+        workflow_id: str | None = None,
+        request: str | None = None,
+        kind: str = "short",
+        options: dict[str, Any] | None = None,
+        use_model: bool = False,
+    ) -> dict[str, Any]:
+        """Build a shared timeline and save it as ``production_timeline.json``."""
+        from .production_timeline import SharedProductionTimeline
+
+        timeline = SharedProductionTimeline(self)
+        snapshot = timeline.build(
+            project_id, workflow_id=workflow_id, request=request,
+            kind=kind, options=options, use_model=use_model)
+        return {"timeline": snapshot,
+                "path": timeline.save(project_id, snapshot)}
+
     def workflows(self, project_id: str | None = None, limit: int = 50) -> list[dict[str, Any]]:
         return [w.to_dict() for w in self.engine.list(project_id, limit)]
 

@@ -43,6 +43,7 @@ PROJECT_DOCUMENTS = {
     "quality.json",
     "music.json",
     "production.json",
+    "production_timeline.json",
 }
 
 

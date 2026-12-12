@@ -455,6 +455,44 @@ def create_app(
         except ZeroError as exc:
             return err(exc)
 
+    @app.get("/api/projects/<project_id>/shared-timeline")
+    def shared_timeline(project_id: str) -> Any:
+        """Shared production timeline (Phase 7): edit + stages + live states.
+
+        Query: ``workflow_id``, ``request``, ``kind``. Without a request the
+        saved ``production.json`` brief (if any) supplies the stages.
+        """
+        kind = request.args.get("kind", "short")
+        if kind not in PLAN_KINDS:
+            return err(ValidationError(f"kind must be one of {list(PLAN_KINDS)}"))
+        try:
+            return jsonify(studio.shared_timeline(
+                project_id,
+                workflow_id=request.args.get("workflow_id") or None,
+                request=request.args.get("request") or None,
+                kind=kind))
+        except ZeroError as exc:
+            return err(exc)
+
+    @app.post("/api/projects/<project_id>/shared-timeline")
+    def save_shared_timeline(project_id: str) -> Any:
+        """Build and persist a shared timeline snapshot (201 with path)."""
+        data = request.get_json(silent=True) or {}
+        kind = data.get("kind", "short")
+        if kind not in PLAN_KINDS:
+            return err(ValidationError(f"kind must be one of {list(PLAN_KINDS)}"))
+        options = data.get("options") or {}
+        if not isinstance(options, dict):
+            return err(ValidationError("options must be an object"))
+        try:
+            return jsonify(studio.save_shared_timeline(
+                project_id,
+                workflow_id=data.get("workflow_id") or None,
+                request=data.get("request") or None,
+                kind=kind, options=options)), 201
+        except ZeroError as exc:
+            return err(exc)
+
     @app.post("/api/workflows/<workflow_id>/<action>")
     def workflow_action(workflow_id: str, action: str) -> Any:
         engine = studio.engine

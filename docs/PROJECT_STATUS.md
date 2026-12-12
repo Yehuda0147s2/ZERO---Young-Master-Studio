@@ -5,7 +5,7 @@ Last updated: 2026-12-12
 
 ## Summary
 
-ZERO 2.0 is **implemented, wired, and tested**: 309/309 tests pass, including
+ZERO 2.0 is **implemented, wired, and tested**: 320/320 tests pass, including
 a full end-to-end pipeline run with the 3D character verified inside the
 exported video, dedicated acceptance tests A–G (educational video, Shorts,
 music, character animation, architecture viz, multi-agent recovery, offline
@@ -174,10 +174,20 @@ container.
   document `production.json`. Surfaced via `ProductionDirector`,
   `ZeroStudio.production_brief()` / `save_production_brief()`, CLI `brief`,
   and `POST /api/production/brief`.
+- **Phase 7 shared production timeline (2026-12-12, same branch)**:
+  `zero/production_timeline.py` composes one project-level snapshot every
+  studio can read — the edit timeline (`timeline.json` tracks/clips/duration/
+  markers + Timeline Studio validation), production stages (fresh Phase 6
+  brief from a request, or the saved `production.json`), and live workflow
+  step states when a workflow id is supplied (project mismatch rejected).
+  Read-only; `save()` persists allowlisted `production_timeline.json`
+  (count 12). Surfaced via `studio.shared_timeline()` /
+  `save_shared_timeline()`, CLI `shared-timeline`, and
+  `GET|POST /api/projects/<id>/shared-timeline`.
 
 ## Tests
 
-- **309 passed, 0 failed** (`unittest discover`): 90 legacy + 219 new.
+- **320 passed, 0 failed** (`unittest discover`): 90 legacy + 230 new.
 - Highlights: approval-gate restart, cycle rejection, retry-then-succeed,
   cancel during work, recovery requeue (no replay of completed work),
   provider offline refusal, overlay→validator PASS/FAIL pair, full short
@@ -213,7 +223,10 @@ container.
   keys-not-values, engine/studio/CLI/web trace surfaces), and Phase 6 tests
   in `tests/test_zero_phase6.py` (brief phase/studio/output/approval shape,
   readiness checks, script summary, custom-plan contract blockers,
-  `production.json` save round-trip, CLI exit codes, web validation).
+  `production.json` save round-trip, CLI exit codes, web validation), and
+  Phase 7 tests in `tests/test_zero_phase7.py` (empty/request/saved-brief
+  snapshot composition, workflow-state overlay, project-mismatch rejection,
+  allowlist, save round-trip, CLI/web surfaces).
 
 ## Known bugs / limitations
 

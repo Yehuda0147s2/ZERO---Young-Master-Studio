@@ -41,7 +41,12 @@ phase's tests pass; Phases 3–16 stay untouched until Phase 2 is verified.
   blockers and `can_produce` verdict, optional `production.json` save;
   studio + CLI `brief` + web surfaces. 12 regression tests; full suite
   309 passing.
-- [ ] **Phase 7 — Shared production timeline**
+- [x] **Phase 7 — Shared production timeline**: `zero/production_timeline.py`
+  snapshots compose edit timeline (Timeline Studio read/validate) + brief
+  stages (fresh request or saved `production.json`) + live workflow states,
+  with mismatch rejection and optional `production_timeline.json` save;
+  studio + CLI `shared-timeline` + web surfaces. 11 regression tests; full
+  suite 320 passing.
 - [ ] **Phase 8 — Young Master character intelligence**
 - [ ] **Phase 9 — Video & Shorts pipeline**
 - [ ] **Phase 10 — Music Studio**

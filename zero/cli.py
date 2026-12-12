@@ -26,7 +26,7 @@ COMMANDS = (
     "doctor", "providers", "studios", "project", "import", "plan", "approve",
     "reject", "cancel", "pause", "resume", "assets", "backup", "backup-db", "db-status",
     "db-verify", "restore-db", "demo", "tutorial", "run", "status", "workflows", "trace",
-    "brief", "pending", "quality", "speak", "transcribe", "character", "web", "version",
+    "brief", "shared-timeline", "pending", "quality", "speak", "transcribe", "character", "web", "version",
 )
 PROJECT_KINDS = ("general", "short", "education", "music", "architecture", "character")
 CAPABILITIES = ("text", "structured", "image", "video", "tts", "stt")
@@ -192,6 +192,19 @@ def build_parser() -> argparse.ArgumentParser:
     brief_cmd.add_argument("--use-model", action="store_true")
     brief_cmd.add_argument("--save", action="store_true",
                            help="also save the brief as production.json in the project")
+
+    shared_tl = sub.add_parser(
+        "shared-timeline",
+        help="Shared production timeline: edit timeline + brief stages + workflow states")
+    shared_tl.add_argument("project")
+    shared_tl.add_argument("--workflow", default="", help="workflow id for live step states")
+    shared_tl.add_argument("--request", default="", help="build stages from this goal (fresh brief)")
+    shared_tl.add_argument(
+        "--kind", default="short",
+        choices=["short", "education", "music", "architecture", "character", "custom"])
+    shared_tl.add_argument("--options", default="", help="JSON options object")
+    shared_tl.add_argument("--save", action="store_true",
+                           help="also save production_timeline.json in the project")
 
     sub.add_parser("pending", help="List tasks awaiting approval (approvals inbox)")
 
@@ -422,6 +435,21 @@ def main(argv: list[str] | None = None) -> int:
                 options=options, use_model=args.use_model)
             _print_json(brief)
             return 0 if brief["can_produce"] else 1
+
+        if args.command == "shared-timeline":
+            options = _options(args.options)
+            kwargs = dict(
+                workflow_id=args.workflow or None,
+                request=args.request or None,
+                kind=args.kind, options=options)
+            if args.save:
+                data = studio.save_shared_timeline(args.project, **kwargs)
+                _print_json(data)
+                snapshot = data["timeline"]
+            else:
+                snapshot = studio.shared_timeline(args.project, **kwargs)
+                _print_json(snapshot)
+            return 0 if snapshot["validation"]["ok"] else 1
 
         if args.command == "pending":
             _print_json(studio.pending_approvals())

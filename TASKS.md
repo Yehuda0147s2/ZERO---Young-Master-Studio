@@ -57,7 +57,11 @@ phase's tests pass; Phases 3–16 stay untouched until Phase 2 is verified.
   estimates, character readiness, contracts, `ShortSpec` defaults, scripted
   timings, deterministic output name, `can_render` verdict); studio + CLI
   `shorts-preflight` + web surfaces. 8 regression tests; full suite 341 passing.
-- [ ] **Phase 10 — Music Studio**
+- [x] **Phase 10 — Music Studio**: `zero/music_planner.py` deterministic
+  plans (keyword style mapping, validated BPM/bars, duration/loops), WAV
+  measurement + provenance verification, per-project audio report;
+  studio + CLI `music-plan`/`music-analyze` + web surfaces (data-dir
+  restricted track analysis). 10 regression tests; full suite 351 passing.
 - [ ] **Phase 11 — Learning Intelligence**
 - [ ] **Phase 12 — 3D & Architecture Studio**
 - [ ] **Phase 13 — Provider Registry**

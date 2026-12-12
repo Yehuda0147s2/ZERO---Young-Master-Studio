@@ -288,6 +288,25 @@ class ZeroStudio:
             project_id, request, options=options,
             require_character=require_character, duration=duration)
 
+    # ------------------------------------------------------------------ music
+    def music_plan(self, request: str = "", **kwargs: Any) -> dict[str, Any]:
+        """Deterministic compose plan for an original bed (Phase 10)."""
+        from .music_planner import MusicPlanner
+
+        return MusicPlanner(self).plan(request, **kwargs)
+
+    def music_track(self, path: str | Path) -> dict[str, Any]:
+        """Measure a WAV and check its provenance manifest (Phase 10)."""
+        from .music_planner import MusicPlanner
+
+        return MusicPlanner(self).analyze(path)
+
+    def music_project_report(self, project_id: str) -> dict[str, Any]:
+        """Inventory a project's audio assets + generated beds (Phase 10)."""
+        from .music_planner import MusicPlanner
+
+        return MusicPlanner(self).project_report(project_id)
+
     def workflows(self, project_id: str | None = None, limit: int = 50) -> list[dict[str, Any]]:
         return [w.to_dict() for w in self.engine.list(project_id, limit)]
 

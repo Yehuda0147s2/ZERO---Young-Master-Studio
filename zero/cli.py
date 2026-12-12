@@ -26,7 +26,7 @@ COMMANDS = (
     "doctor", "providers", "studios", "project", "import", "plan", "approve",
     "reject", "cancel", "pause", "resume", "assets", "backup", "backup-db", "db-status",
     "db-verify", "restore-db", "demo", "tutorial", "run", "status", "workflows", "trace",
-    "brief", "shared-timeline", "character-intelligence", "shorts-preflight", "pending", "quality", "speak", "transcribe", "character", "web", "version",
+    "brief", "shared-timeline", "character-intelligence", "shorts-preflight", "music-plan", "music-analyze", "pending", "quality", "speak", "transcribe", "character", "web", "version",
 )
 PROJECT_KINDS = ("general", "short", "education", "music", "architecture", "character")
 CAPABILITIES = ("text", "structured", "image", "video", "tts", "stt")
@@ -249,6 +249,19 @@ def build_parser() -> argparse.ArgumentParser:
                         help="do not require the Young Master character")
     shorts.add_argument("--duration", type=float, default=0,
                         help="estimated narration seconds (0 = unknown)")
+
+    music_plan = sub.add_parser(
+        "music-plan", help="Plan an original music bed (style/BPM/bars/duration estimate)")
+    music_plan.add_argument("request", nargs="?", default="")
+    music_plan.add_argument("--target", type=float, default=0,
+                            help="target seconds to cover (0 = ignore)")
+    music_plan.add_argument("--style", default="", choices=["", "cinematic", "lofi", "driving"])
+    music_plan.add_argument("--bpm", type=int, default=0)
+    music_plan.add_argument("--bars", type=int, default=0)
+
+    music_an = sub.add_parser(
+        "music-analyze", help="Measure a WAV and verify its provenance manifest")
+    music_an.add_argument("path")
 
     web = sub.add_parser("web", help="Start the web dashboard")
     web.add_argument("--host", default="", type=_loopback_host)
@@ -521,6 +534,21 @@ def main(argv: list[str] | None = None) -> int:
                 duration=args.duration or None)
             _print_json(report)
             return 0 if report["can_render"] else 1
+
+        if args.command == "music-plan":
+            plan = studio.music_plan(
+                args.request,
+                target_seconds=args.target or None,
+                style=args.style or None,
+                bpm=args.bpm or None,
+                bars=args.bars or None)
+            _print_json(plan)
+            return 0
+
+        if args.command == "music-analyze":
+            report = studio.music_track(args.path)
+            _print_json(report)
+            return 0 if report["ready"] else 1
 
         if args.command == "web":
             from .web import create_app

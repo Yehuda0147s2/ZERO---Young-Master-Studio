@@ -109,6 +109,10 @@ class TestCliAllowlists(unittest.TestCase):
                 argv.append("prj_x")
             if command == "shorts-preflight":
                 argv += ["prj_x", "a request"]
+            if command == "music-plan":
+                argv.append("a calm bed")
+            if command == "music-analyze":
+                argv.append("track.wav")
             if command == "speak":
                 argv += ["hi", "--out", "x.wav"]
             if command == "transcribe":

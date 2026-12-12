@@ -1,5 +1,25 @@
 # Changelog
 
+## 2.0.1 — Phase 10: Music Studio (2026-12-12)
+
+Same branch (`zero-2.0.1-stabilization`). Planning/analysis only; synthesis
+still happens exclusively through Music Studio ``create()``.
+
+- **Music planner** (``zero/music_planner.py``): deterministic keyword style
+  recommendation (cinematic/lofi/driving with style defaults), BPM (40-200)
+  and bars (1-64) validation mirroring ``compose()`` clamps, bar/duration
+  math and target-loop counts.
+- **Track analysis**: WAV channels/rate/duration/peak dBFS measured with
+  stdlib ``wave`` + numpy; provenance manifest cross-check (unverified when
+  missing — reported, never upgraded).
+- **Project report**: audio assets plus generated beds under
+  ``assets/music/`` with verified counts and total duration.
+- **Surfaces**: ``studio.music_plan()`` / ``music_track()`` /
+  ``music_project_report()``, CLI ``music-plan`` / ``music-analyze``,
+  ``POST /api/music/plan``, ``GET /api/music/track`` (data-dir restricted),
+  ``GET /api/projects/<id>/music/report``.
+- **Tests**: ``tests/test_zero_phase10.py`` — 10 tests. Full suite: 351.
+
 ## 2.0.1 — Phase 9: Video & Shorts pipeline (2026-12-12)
 
 Same branch (`zero-2.0.1-stabilization`). Read-only preflight; no rendering.

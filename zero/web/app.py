@@ -547,6 +547,63 @@ def create_app(
         except ZeroError as exc:
             return err(exc)
 
+    @app.post("/api/music/plan")
+    def music_plan() -> Any:
+        """Music Studio plan (Phase 10): deterministic compose parameters."""
+        data = request.get_json(silent=True) or {}
+        request_text = data.get("request", "")
+        if not isinstance(request_text, str) or len(request_text) > 2000:
+            return err(ValidationError("request must be a string up to 2000 characters"))
+        style = data.get("style") or None
+        if style is not None and style not in ("cinematic", "lofi", "driving"):
+            return err(ValidationError("style must be cinematic, lofi or driving"))
+        bpm = data.get("bpm")
+        bars = data.get("bars")
+        target = data.get("target_seconds")
+        if bpm is not None and (isinstance(bpm, bool) or not isinstance(bpm, int)):
+            return err(ValidationError("bpm must be an integer"))
+        if bars is not None and (isinstance(bars, bool) or not isinstance(bars, int)):
+            return err(ValidationError("bars must be an integer"))
+        if target is not None and (isinstance(target, bool)
+                                   or not isinstance(target, (int, float))):
+            return err(ValidationError("target_seconds must be a number"))
+        key = data.get("key", "A")
+        mode = data.get("mode", "minor")
+        seed = data.get("seed", 7)
+        if not isinstance(key, str) or not isinstance(mode, str) \
+                or isinstance(seed, bool) or not isinstance(seed, int):
+            return err(ValidationError("key/mode must be strings and seed an integer"))
+        try:
+            return jsonify(studio.music_plan(
+                request_text, target_seconds=target, style=style,
+                bpm=bpm, bars=bars, key=key, mode=mode, seed=seed))
+        except ZeroError as exc:
+            return err(exc)
+
+    @app.get("/api/music/track")
+    def music_track() -> Any:
+        """Analyse a WAV under the data dir (Phase 10): measurement + provenance."""
+        raw = request.args.get("path") or ""
+        if not raw:
+            return err(ValidationError("path query parameter is required"))
+        target = Path(raw)
+        try:
+            target.resolve().relative_to(Path(studio.config.data_dir).resolve())
+        except ValueError:
+            return err(ValidationError("path must be inside the studio data directory"))
+        try:
+            return jsonify(studio.music_track(target))
+        except ZeroError as exc:
+            return err(exc)
+
+    @app.get("/api/projects/<project_id>/music/report")
+    def music_project_report(project_id: str) -> Any:
+        """Project audio inventory with verification states (Phase 10)."""
+        try:
+            return jsonify(studio.music_project_report(project_id))
+        except ZeroError as exc:
+            return err(exc)
+
     @app.post("/api/workflows/<workflow_id>/<action>")
     def workflow_action(workflow_id: str, action: str) -> Any:
         engine = studio.engine

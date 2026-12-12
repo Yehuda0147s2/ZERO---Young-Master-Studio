@@ -5,7 +5,7 @@ Last updated: 2026-12-12
 
 ## Summary
 
-ZERO 2.0 is **implemented, wired, and tested**: 341/341 tests pass, including
+ZERO 2.0 is **implemented, wired, and tested**: 351/351 tests pass, including
 a full end-to-end pipeline run with the 3D character verified inside the
 exported video, dedicated acceptance tests A–G (educational video, Shorts,
 music, character animation, architecture viz, multi-agent recovery, offline
@@ -202,10 +202,20 @@ container.
   output naming, and a `can_render` verdict. Surfaced via
   `studio.shorts_preflight()`, CLI `shorts-preflight`, and
   `POST /api/projects/<id>/shorts/preflight`.
+- **Phase 10 Music Studio (2026-12-12, same branch)**: `zero/music_planner.py`
+  adds planning/analysis over the sample-free synthesis engine — deterministic
+  keyword style recommendation (cinematic/lofi/driving), BPM/bar validation,
+  duration and target-loop math, WAV measurement (channels/rate/duration/
+  peak dBFS) with provenance-manifest verification, and a per-project audio
+  report (assets + generated beds, verified counts). Unverified tracks are
+  reported, never upgraded. Surfaced via `studio.music_plan()` /
+  `music_track()` / `music_project_report()`, CLI `music-plan` /
+  `music-analyze`, and `POST /api/music/plan`, `GET /api/music/track`
+  (data-dir restricted), `GET /api/projects/<id>/music/report`.
 
 ## Tests
 
-- **341 passed, 0 failed** (`unittest discover`): 90 legacy + 251 new.
+- **351 passed, 0 failed** (`unittest discover`): 90 legacy + 261 new.
 - Highlights: approval-gate restart, cycle rejection, retry-then-succeed,
   cancel during work, recovery requeue (no replay of completed work),
   provider offline refusal, overlay→validator PASS/FAIL pair, full short
@@ -250,7 +260,10 @@ container.
   problems on small frames, CLI/web surfaces), and Phase 9 tests in
   `tests/test_zero_phase9.py` (spec defaults, missing-footage blockers,
   scripted timings/estimates, character severity toggle, duration
-  validation, CLI exit code, web validation).
+  validation, CLI exit code, web validation), and Phase 10 tests in
+  `tests/test_zero_phase10.py` (keyword style mapping, duration/loop math,
+  validation, generated-bed measurement + provenance, unverified WAV,
+  project report, web data-dir restriction, CLI surfaces).
 
 ## Known bugs / limitations
 

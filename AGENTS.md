@@ -55,7 +55,7 @@ ZERO/
 │   ├── agents/           #   13 specialist agents (thin adapters over studios)
 │   └── web/              #   Flask dashboard + JSON API + SSE events
 ├── sources/clips.yaml    # 1.x CC-licensed clip list (unchanged)
-├── tests/                # unittest suites (229 tests, incl. acceptance A–G + voice/voiceover/tutorial/scripted)
+├── tests/                # unittest suites (252 tests, incl. acceptance A–G + voice/voiceover/tutorial/scripted/phase2-security)
 ├── docs/                 # health report, architecture, guides, status
 └── studio_data/          # runtime data (DB, projects) — git-ignored
 ```
@@ -99,7 +99,7 @@ $env:PYTHONIOENCODING="utf-8"
 $py = "..\YoungKushVideoStudio\.venv\Scripts\python.exe"
 
 & $py -m compileall -q zero processing studio.py     # syntax check
-& $py -m unittest discover -s tests -t .             # full suite (229 tests)
+& $py -m unittest discover -s tests -t .             # full suite (252 tests)
 & $py studio.py tutorial                             # narrated tutorial video (self-produced)
 & $py studio.py doctor                               # toolchain + readiness
 & $py studio.py web                                  # dashboard on 127.0.0.1:8420
@@ -132,8 +132,12 @@ $py = "..\YoungKushVideoStudio\.venv\Scripts\python.exe"
   an exported lesson must be sourced by the user.
 - CC-sourced shorts upscale 1920×1080 → 1080×1920; they are softer than the
   native-vertical Pexels set. `output_sample/` is synthetic test footage.
-- `C:\Users\yehud\TOOLS` is **not a git repository**; all changes are
-  uncommitted working-tree files.
+- `C:\Users\yehud\TOOLS\ZERO` is a git repository: checkpoint `966f648` on
+  `main`, Phase 2.0.1 work on branch `zero-2.0.1-stabilization`. Runtime
+  data (`studio_data/`), local `config.yaml`, CC clips and logs are
+  git-ignored (preserved on disk). The web bridge binds loopback by default;
+  set `ZERO_API_TOKEN` to require auth, and `ZERO_WEB_ALLOW_NONLOCAL=1`
+  (plus a token) to bind externally.
 
 ## Status
 

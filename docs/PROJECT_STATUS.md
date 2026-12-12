@@ -5,7 +5,7 @@ Last updated: 2026-12-12
 
 ## Summary
 
-ZERO 2.0 is **implemented, wired, and tested**: 229/229 tests pass, including
+ZERO 2.0 is **implemented, wired, and tested**: 252/252 tests pass, including
 a full end-to-end pipeline run with the 3D character verified inside the
 exported video, dedicated acceptance tests A–G (educational video, Shorts,
 music, character animation, architecture viz, multi-agent recovery, offline
@@ -17,7 +17,10 @@ tutorial video (`studio.py tutorial` → `ZERO_Tutorial_First_Short.mp4`, see
 `docs/TUTORIAL.md`), scripted Hook→Lock-in→Body→Rehook→Closing→CTA videos
 with template cards and generated backgrounds, and the final-quality 3D
 character preset (supersampling, smooth shading, specular/rim, contact
-shadow). The legacy 1.x pipeline is untouched and still green
+shadow); Phase 2.0.1 (branch `zero-2.0.1-stabilization`) hardened packaging,
+CLI allowlists and the web bridge (token auth, origin/rate checks, security
+headers, REST validation) with regression tests, version aligned at 2.0.1.
+The legacy 1.x pipeline is untouched and still green
 (90 tests). The web dashboard and CLI both drive the same `ZeroStudio`
 container.
 
@@ -94,10 +97,33 @@ container.
   contact shadow (`character_quality="draft"` restores the fast flat look).
   Tutorial regenerated as a 7-section scripted short (38.3 s, presence PASS,
   quality 100/100, workflow `wfl_03b159989b`).
+- **Phase 2.0.1 stabilization (2026-12-12, branch `zero-2.0.1-stabilization`)**:
+  git checkpoint `966f648` on `main` (this directory was previously
+  unversioned; runtime data, local `config.yaml`, large CC clips and logs are
+  git-ignored — files preserved on disk, never deleted). Packaging:
+  `pyproject.toml` (version dynamic from `zero.VERSION` = 2.0.1, `zero` +
+  `processing` discovery, `zero-studio` console script), `requirements.txt`
+  now declares Flask + numpy, CycloneDX `SBOM.json` generated from installed
+  versions (`tools/make_sbom.py`), `studio.py` executable bit in git. Web
+  bridge (`zero/web/app.py`): optional `ZERO_API_TOKEN` auth (header, Bearer,
+  SSE query token), foreign-`Origin` mutating-request rejection, per-IP rate
+  limiting (429), security headers (CSP, nosniff, frame-deny, referrer,
+  no-store on API), JSON 404/405/413, sanitized 500s (logged server-side),
+  loopback bind guard in `main()` and the CLI, sibling-prefix traversal fixed
+  via `Path.is_relative_to`, REST validation (project kinds/name limits,
+  workflow kind/options/`use_model` types, speak text/rate, import
+  path+extension allowlist, `since` parsing). Dashboard: inline-`onclick`
+  JS-string interpolation replaced with data attributes + event delegation
+  (the entity-decoding breakout is closed); brand/token embedding escaped as
+  a JSON literal with `<` neutralised. CLI: explicit `COMMANDS` allowlist,
+  `choices` for kinds/capabilities, bounded numeric options, loopback-only
+  `--host`, `--options` JSON errors surfaced as clean `ZeroError`. Honest
+  limit: this venv has no pip/setuptools, so installability is verified at
+  metadata/discovery level here, not by building a wheel on this machine.
 
 ## Tests
 
-- **229 passed, 0 failed** (`unittest discover`, ~364 s): 90 legacy + 139 new.
+- **252 passed, 0 failed** (`unittest discover`): 90 legacy + 162 new.
 - Highlights: approval-gate restart, cycle rejection, retry-then-succeed,
   cancel during work, recovery requeue (no replay of completed work),
   provider offline refusal, overlay→validator PASS/FAIL pair, full short
@@ -116,7 +142,10 @@ container.
   assembly, plan wiring, card + background generation, timed renderer
   overlays visible in export frames, fake-provider scripted narration,
   3D quality presets, full scripted E2E with background + cards +
-  presence/quality PASS).
+  presence/quality PASS), and Phase 2.0.1 tests in
+  `tests/test_zero_phase2.py` (packaging/SBOM/version sync, CLI allowlist
+  rejection, token/origin/rate-limit/header/traversal/REST-validation
+  boundaries, dashboard escaping).
 
 ## Known bugs / limitations
 

@@ -12,6 +12,6 @@ from __future__ import annotations
 PRODUCT_NAME = "ZERO — Young Master 3D Studio"
 PRODUCT_SHORT = "ZERO"
 BRAND_LINE = "Created under YoungKush Studio M.A."
-VERSION = "2.0.0"
+VERSION = "2.0.1"
 
 __all__ = ["PRODUCT_NAME", "PRODUCT_SHORT", "BRAND_LINE", "VERSION"]

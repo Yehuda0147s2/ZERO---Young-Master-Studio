@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -17,6 +18,55 @@ from . import BRAND_LINE, PRODUCT_NAME, VERSION
 from .errors import ZeroError
 
 ROOT = Path(__file__).resolve().parents[1]
+
+# Explicit command/option allowlists (Phase 2.0.1). argparse enforces most of
+# this at parse time; COMMANDS is also checked in main() so the accepted set
+# is auditable in one place and testable without opening the studio.
+COMMANDS = (
+    "doctor", "providers", "studios", "project", "import", "plan", "approve",
+    "reject", "cancel", "pause", "resume", "assets", "backup", "backup-db",
+    "demo", "tutorial", "run", "status", "workflows", "pending", "quality",
+    "speak", "transcribe", "character", "web", "version",
+)
+PROJECT_KINDS = ("general", "short", "education", "music", "architecture", "character")
+CAPABILITIES = ("text", "structured", "image", "video", "tts", "stt")
+LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
+
+
+def _bounded_int(label: str, low: int, high: int):
+    def _convert(value: str) -> int:
+        try:
+            number = int(value)
+        except ValueError:
+            raise argparse.ArgumentTypeError(f"{label} must be an integer") from None
+        if not (low <= number <= high):
+            raise argparse.ArgumentTypeError(
+                f"{label} must be between {low} and {high}")
+        return number
+
+    return _convert
+
+
+def _positive_timeout(value: str) -> float:
+    try:
+        number = float(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError("timeout must be a number") from None
+    if not (0 < number <= 86400):
+        raise argparse.ArgumentTypeError("timeout must be > 0 and <= 86400 seconds")
+    return number
+
+
+def _loopback_host(value: str) -> str:
+    if not value.strip():
+        return value  # "" is the parser default meaning "use config"
+    if value.strip().lower() in LOOPBACK_HOSTS:
+        return value
+    if os.environ.get("ZERO_WEB_ALLOW_NONLOCAL"):
+        return value
+    raise argparse.ArgumentTypeError(
+        "web --host must be a loopback address (127.0.0.1, localhost, ::1) "
+        "unless ZERO_WEB_ALLOW_NONLOCAL=1 is set")
 
 
 def _print_json(data: object) -> None:
@@ -40,16 +90,17 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("doctor", help="Check toolchain, providers, studios and data dirs")
 
     prov = sub.add_parser("providers", help="List model providers and availability")
-    prov.add_argument("--capability", default="", help="Filter by capability (text, tts, stt, image)")
+    prov.add_argument("--capability", default="", choices=CAPABILITIES,
+                      help="Filter by capability (text, structured, image, video, tts, stt)")
 
     sub.add_parser("studios", help="List the thirteen studios")
 
     proj = sub.add_parser("project", help="Create and inspect projects")
-    psub = proj.add_subparsers(dest="project_command")
+    psub = proj.add_subparsers(dest="project_command", required=True)
     create = psub.add_parser("create", help="Create a project")
     create.add_argument("name")
     create.add_argument("--description", default="")
-    create.add_argument("--kind", default="general")
+    create.add_argument("--kind", default="general", choices=PROJECT_KINDS)
     psub.add_parser("list", help="List projects")
     show = psub.add_parser("show", help="Show a project (assets, timeline, workflows)")
     show.add_argument("project_id")
@@ -106,7 +157,7 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--kind", default="short", choices=["short", "education", "music", "architecture", "character", "custom"])
     run.add_argument("--options", default="", help="JSON options object")
     run.add_argument("--use-model", action="store_true")
-    run.add_argument("--timeout", type=float, default=3600.0)
+    run.add_argument("--timeout", type=_positive_timeout, default=3600.0)
 
     status = sub.add_parser("status", help="Show a workflow report")
     status.add_argument("workflow_id")
@@ -120,13 +171,13 @@ def build_parser() -> argparse.ArgumentParser:
     quality.add_argument("video")
     quality.add_argument("--character", action="store_true", help="Require the 3D character to be present")
     quality.add_argument("--no-character", action="store_true", help="Do not require the character")
-    quality.add_argument("--fps", type=int, default=0)
+    quality.add_argument("--fps", type=_bounded_int("fps", 0, 240), default=0)
 
     speak = sub.add_parser("speak", help="Synthesise speech offline (Windows SAPI voices)")
     speak.add_argument("text", help="Text to speak")
     speak.add_argument("--out", required=True, help="Output audio path (.wav, or .mp3/.m4a via FFmpeg)")
     speak.add_argument("--voice", default="", help="Installed SAPI voice name (default: system default)")
-    speak.add_argument("--rate", type=int, default=None, help="Speaking rate -10..10 (default 0)")
+    speak.add_argument("--rate", type=_bounded_int("rate", -10, 10), default=None, help="Speaking rate -10..10 (default 0)")
 
     transcribe = sub.add_parser("transcribe", help="Transcribe audio locally (faster-whisper)")
     transcribe.add_argument("audio", help="Audio file to transcribe")
@@ -134,13 +185,13 @@ def build_parser() -> argparse.ArgumentParser:
 
     char = sub.add_parser("character", help="Render the Young Master pose sheet")
     char.add_argument("--project", required=True)
-    char.add_argument("--frames", type=int, default=30)
-    char.add_argument("--width", type=int, default=540)
-    char.add_argument("--height", type=int, default=960)
+    char.add_argument("--frames", type=_bounded_int("frames", 1, 900), default=30)
+    char.add_argument("--width", type=_bounded_int("width", 32, 2160), default=540)
+    char.add_argument("--height", type=_bounded_int("height", 32, 2160), default=960)
 
     web = sub.add_parser("web", help="Start the web dashboard")
-    web.add_argument("--host", default="")
-    web.add_argument("--port", type=int, default=0)
+    web.add_argument("--host", default="", type=_loopback_host)
+    web.add_argument("--port", type=_bounded_int("port", 1, 65535), default=0)
 
     sub.add_parser("version", help="Print version and branding")
     return parser
@@ -149,7 +200,10 @@ def build_parser() -> argparse.ArgumentParser:
 def _options(raw: str) -> dict:
     if not raw:
         return {}
-    data = json.loads(raw)
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise ZeroError(f"--options must be valid JSON: {exc.msg}") from exc
     if not isinstance(data, dict):
         raise ZeroError("--options must be a JSON object")
     return data
@@ -161,6 +215,11 @@ def main(argv: list[str] | None = None) -> int:
     if not args.command:
         parser.print_help()
         return 0
+    if args.command not in COMMANDS:
+        # argparse already restricts subcommands; this explicit allowlist
+        # check keeps the accepted set auditable and fails closed.
+        parser.error(f"unknown command {args.command!r}; choose from: {', '.join(COMMANDS)}")
+        return 2
 
     studio = _open()
     try:
@@ -344,9 +403,19 @@ def main(argv: list[str] | None = None) -> int:
                 studio.config.set("host", args.host)
             if args.port:
                 studio.config.set("port", args.port)
-            app = create_app(studio)
             host = str(studio.config.get("host", "127.0.0.1"))
             port = int(studio.config.get("port", 8420))
+            # Config-file hosts bypass the argparse type check; enforce the
+            # same loopback-only rule here before binding anything.
+            if host.strip().lower() not in LOOPBACK_HOSTS:
+                if not os.environ.get("ZERO_WEB_ALLOW_NONLOCAL"):
+                    print(f"error: refusing non-loopback host {host!r} "
+                          "(set ZERO_WEB_ALLOW_NONLOCAL=1 to override)", file=sys.stderr)
+                    return 2
+                if not os.environ.get("ZERO_API_TOKEN"):
+                    print("error: non-loopback bind requires ZERO_API_TOKEN", file=sys.stderr)
+                    return 2
+            app = create_app(studio)
             print(f"{PRODUCT_NAME} dashboard on http://{host}:{port}\n{BRAND_LINE}")
             app.run(host=host, port=port, debug=False, use_reloader=False)
             return 0

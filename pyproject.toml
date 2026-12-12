@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "zero-young-master-studio"
+description = "ZERO — Young Master 3D Studio: local-first multi-agent creative platform"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "Flask>=3.1",
+    "numpy>=1.26",
+    "Pillow>=10.0",
+    "PyYAML>=6.0.1",
+    "yt-dlp>=2024.8.6",
+]
+
+[project.optional-dependencies]
+optional = [
+    "faster-whisper>=1.0.0",
+    "opencv-python-headless>=4.9",
+]
+
+[project.scripts]
+zero-studio = "zero.cli:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "zero.VERSION" }
+
+[tool.setuptools.packages.find]
+include = ["zero*", "processing*"]

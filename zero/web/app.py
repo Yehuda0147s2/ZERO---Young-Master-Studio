@@ -7,15 +7,43 @@ configured data directory.
 """
 from __future__ import annotations
 
+import hmac
+import html as _html
 import json
+import os
+import threading
 import time
+from collections import deque
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 from flask import Flask, Response, abort, jsonify, request, send_file
 
 from .. import BRAND_LINE, PRODUCT_NAME, VERSION
 from ..errors import NotFound, ValidationError, ZeroError
+
+# --------------------------------------------------------------------------
+# REST boundary allowlists (Phase 2.0.1). Values outside these sets are
+# rejected with 400 at the HTTP layer before they can reach the studios.
+# --------------------------------------------------------------------------
+PROJECT_KINDS = ("general", "short", "education", "music", "architecture", "character")
+PLAN_KINDS = ("short", "education", "music", "architecture", "character", "custom")
+MEDIA_EXTENSIONS = {
+    ".mp4", ".mov", ".mkv", ".webm", ".mp3", ".wav", ".m4a", ".ogg",
+    ".png", ".jpg", ".jpeg", ".webp", ".gif", ".srt", ".ass", ".json",
+}
+AUDIO_EXTENSIONS = {".wav", ".mp3", ".m4a", ".ogg", ".mp4", ".mov", ".mkv", ".webm"}
+LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
+MAX_PROJECT_NAME = 120
+MAX_DESCRIPTION_CHARS = 1000
+MAX_REQUEST_CHARS = 4000
+MAX_SPEAK_CHARS = 5000
+MAX_BODY_BYTES = 1_048_576
+
+
+def _is_loopback(host: str) -> bool:
+    return (host or "").strip().lower() in LOOPBACK_HOSTS
 
 DASHBOARD_HTML = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
@@ -90,36 +118,131 @@ DASHBOARD_HTML = """<!doctype html>
 </main>
 <script>
 let eventSource=null;
-async function j(url,opts){const r=await fetch(url,opts);const t=await r.text();try{return JSON.parse(t);}catch(e){return {error:t};}}
+const TOKEN=__API_TOKEN_JSON__;
+async function j(url,opts){opts=opts||{};if(TOKEN){opts.headers=Object.assign({},opts.headers||{},{'X-Zero-Token':TOKEN});}const r=await fetch(url,opts);const t=await r.text();try{return JSON.parse(t);}catch(e){return {error:t};}}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function pill(status){const s=String(status||'');let cls='';if(/waiting/i.test(s))cls='waiting';else if(/fail/i.test(s))cls='failed';else if(/complete|done/i.test(s))cls='done';else if(/ready/i.test(s))cls='ready';return '<span class="pill '+cls+'">'+esc(s)+'</span>';}
 async function loadHealth(){const d=await j('/api/health');document.getElementById('health').innerHTML='<span class="pill">v'+esc(d.version)+'</span>'+pill(d.ready?'ready':'degraded')+' <div class="muted">'+esc(d.credit||'')+'</div>';}
 async function loadProjects(){const d=await j('/api/projects');const list=d.projects||d;document.getElementById('projects').innerHTML=list.map(p=>'<div class="row"><div>'+esc(p.name)+' <small class="muted">'+esc(p.id)+'</small></div></div>').join('')||'<span class="muted">none</span>';document.getElementById('wf-project').innerHTML=list.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('');}
 async function createProject(){const name=document.getElementById('pname').value;if(!name)return;await j('/api/projects',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})});document.getElementById('pname').value='';loadProjects();}
 async function submitWorkflow(){const body={project_id:document.getElementById('wf-project').value,kind:document.getElementById('wf-kind').value,request:document.getElementById('wf-request').value};const out=document.getElementById('wf-out');out.classList.remove('hidden');out.textContent='submitting…';const d=await j('/api/workflows',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});out.textContent=JSON.stringify(d,null,2);loadWorkflows();loadApprovals();}
-async function loadWorkflows(){const d=await j('/api/workflows');const list=d.workflows||d;document.getElementById('workflows').innerHTML=list.map(w=>'<div class="row"><div><a href="#" onclick="showWorkflow(\\''+esc(w.id)+'\\');return false;">'+esc(w.name)+'</a> <small class="muted">'+esc(w.id)+'</small><div class="muted">'+esc(w.request||'')+'</div></div>'+pill(w.status)+'</div>').join('')||'<span class="muted">none</span>';}
+async function loadWorkflows(){const d=await j('/api/workflows');const list=d.workflows||d;document.getElementById('workflows').innerHTML=list.map(w=>'<div class="row"><div><a href="#" data-wf="'+esc(w.id)+'">'+esc(w.name)+'</a> <small class="muted">'+esc(w.id)+'</small><div class="muted">'+esc(w.request||'')+'</div></div>'+pill(w.status)+'</div>').join('')||'<span class="muted">none</span>';}
 async function showWorkflow(id){const card=document.getElementById('wf-detail-card');card.classList.remove('hidden');const box=document.getElementById('wf-detail');box.textContent='loading…';const d=await j('/api/workflows/'+encodeURIComponent(id));const wf=d.workflow||{};const tasks=d.tasks||[];let h='<div class="row"><div><b>'+esc(wf.name||id)+'</b> <small class="muted">'+esc(id)+'</small><div class="muted">'+esc(wf.request||'')+'</div></div>'+pill(wf.status)+'</div>';h+=tasks.map(t=>'<div class="task"><div style="flex:1"><div>'+esc(t.name)+' <small class="muted">'+esc(t.agent)+' · '+esc(t.key)+'</small></div><div class="bar"><div style="width:'+Math.round((t.progress||0)*100)+'%"></div></div><div class="muted">'+esc(t.summary||'')+(t.error?' · '+esc(t.error):'')+'</div></div>'+pill(t.status)+'</div>').join('')||'<div class="muted">no tasks</div>';if(d.artifacts&&d.artifacts.length){h+='<h3 style="margin:14px 0 6px;font-size:13px">Artifacts</h3>'+d.artifacts.map(a=>'<div class="muted">'+esc(a.kind||'')+' · '+esc(a.label||'')+' · '+esc(a.path||'')+'</div>').join('');}if(d.errors&&d.errors.length){h+='<h3 style="margin:14px 0 6px;font-size:13px">Errors</h3><pre>'+esc(JSON.stringify(d.errors,null,2))+'</pre>';}box.innerHTML=h;card.scrollIntoView({behavior:'smooth'});}
-async function loadApprovals(){const d=await j('/api/pending-approvals');const list=d.pending||d||[];const box=document.getElementById('approvals');if(!list.length){box.innerHTML='<span class="muted">No tasks waiting for approval.</span>';return;}box.innerHTML=list.map(p=>'<div class="row"><div><b>'+esc(p.task_name||p.name||'Task')+'</b> <small class="muted">'+esc(p.task_id||p.id||'')+'</small><div class="muted">'+esc(p.workflow_name||'')+' · '+esc(p.agent||'')+'</div></div><div><button class="small" onclick="decide(\\''+esc(p.task_id||p.id)+'\\',\\'approve\\')">Approve</button> <button class="small danger" onclick="decide(\\''+esc(p.task_id||p.id)+'\\',\\'reject\\')">Reject</button></div></div>').join('');}
+async function loadApprovals(){const d=await j('/api/pending-approvals');const list=d.pending||d||[];const box=document.getElementById('approvals');if(!list.length){box.innerHTML='<span class="muted">No tasks waiting for approval.</span>';return;}box.innerHTML=list.map(p=>'<div class="row"><div><b>'+esc(p.task_name||p.name||'Task')+'</b> <small class="muted">'+esc(p.task_id||p.id||'')+'</small><div class="muted">'+esc(p.workflow_name||'')+' · '+esc(p.agent||'')+'</div></div><div><button class="small" data-task="'+esc(p.task_id||p.id)+'" data-act="approve">Approve</button> <button class="small danger" data-task="'+esc(p.task_id||p.id)+'" data-act="reject">Reject</button></div></div>').join('');}
 async function decide(taskId,action){const note=prompt((action==='approve'?'Approve':'Reject')+' note (optional):','')||'';await j('/api/tasks/'+encodeURIComponent(taskId)+'/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({note})});loadApprovals();loadWorkflows();}
 async function speakVoice(){const out=document.getElementById('voice-out');out.classList.remove('hidden');out.textContent='speaking…';const d=await j('/api/voice/speak',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({project_id:document.getElementById('wf-project').value,text:document.getElementById('voice-text').value})});out.textContent=JSON.stringify(d,null,2);}\nasync function transcribeVoice(){const out=document.getElementById('voice-out');out.classList.remove('hidden');out.textContent='transcribing locally…';const d=await j('/api/voice/transcribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({project_id:document.getElementById('wf-project').value,path:document.getElementById('voice-audio').value})});out.textContent=JSON.stringify(d,null,2);}\nasync function loadStudios(){const d=await j('/api/studios');const list=d.studios||d;document.getElementById('studios').innerHTML=list.map(s=>'<div class="row"><div>'+esc(s.title)+' <small class="muted">'+esc(s.id)+'</small><div class="muted">tools: '+esc((s.tools||[]).join(', '))+'</div></div>'+pill(s.available===false?'unavailable':(s.status||'ready'))+'</div>').join('');}
 async function loadProviders(){const d=await j('/api/providers');document.getElementById('providers').textContent=JSON.stringify(d,null,2);}
 async function loadDoctor(){const d=await j('/api/doctor');document.getElementById('doctor').textContent=JSON.stringify(d.checks||d,null,2);loadHealth();}
 function pushEvent(ev){const box=document.getElementById('events');const line='['+ev.ts+'] '+ev.kind+' '+(ev.workflow_id||'')+' '+(ev.task_id||'')+' '+JSON.stringify(ev.payload||{});box.textContent=(line+'\\n'+box.textContent).split('\\n').slice(0,120).join('\\n');}
-function connectEvents(){try{if(eventSource)eventSource.close();}catch(e){}eventSource=new EventSource('/api/events/stream');const dot=document.getElementById('live-dot');const txt=document.getElementById('live-text');eventSource.onopen=()=>{dot.classList.remove('off');txt.textContent='live updates connected';};eventSource.onmessage=(m)=>{try{const ev=JSON.parse(m.data);pushEvent(ev);if(['workflow.created','workflow.finished','task.completed','task.failed','task.awaiting_approval','task.approved','task.rejected'].includes(ev.kind)){loadWorkflows();loadApprovals();}}catch(e){}};eventSource.onerror=()=>{dot.classList.add('off');txt.textContent='live updates reconnecting…';setTimeout(connectEvents,3000);};}
+function connectEvents(){try{if(eventSource)eventSource.close();}catch(e){}eventSource=new EventSource('/api/events/stream'+(TOKEN?'?token='+encodeURIComponent(TOKEN):''));const dot=document.getElementById('live-dot');const txt=document.getElementById('live-text');eventSource.onopen=()=>{dot.classList.remove('off');txt.textContent='live updates connected';};eventSource.onmessage=(m)=>{try{const ev=JSON.parse(m.data);pushEvent(ev);if(['workflow.created','workflow.finished','task.completed','task.failed','task.awaiting_approval','task.approved','task.rejected'].includes(ev.kind)){loadWorkflows();loadApprovals();}}catch(e){}};eventSource.onerror=()=>{dot.classList.add('off');txt.textContent='live updates reconnecting…';setTimeout(connectEvents,3000);};}
+document.addEventListener('click',e=>{const t=e.target;if(!t||typeof t.closest!=='function')return;const a=t.closest('[data-wf]');if(a){e.preventDefault();showWorkflow(a.getAttribute('data-wf'));return;}const b=t.closest('[data-task]');if(b){decide(b.getAttribute('data-task'),b.getAttribute('data-act'));}});
 loadHealth();loadProjects();loadWorkflows();loadApprovals();loadStudios();loadProviders();loadDoctor();connectEvents();
 </script></body></html>"""
 
 
-def create_app(studio: Any = None, **_ignored: Any) -> Flask:
-    """Build the Flask application around a ZeroStudio instance."""
+def create_app(
+    studio: Any = None,
+    *,
+    api_token: str | None = None,
+    rate_limit_per_minute: int | None = None,
+    **_ignored: Any,
+) -> Flask:
+    """Build the Flask application around a ZeroStudio instance.
+
+    Security (Phase 2.0.1): when ``ZERO_API_TOKEN`` is set (or ``api_token``
+    is passed), every ``/api/`` (except health) and ``/artifacts/`` request
+    needs the token via ``X-Zero-Token``/``Authorization: Bearer``/``?token=``
+    (query form exists for the SSE stream, which cannot send headers).
+    Mutating requests carrying a foreign ``Origin`` are rejected, API traffic
+    is rate-limited per client IP, and every response gets hardening headers.
+    With no token configured the loopback-only local workflow is unchanged.
+    """
     if studio is None:
         from ..app import ZeroStudio
 
         studio = ZeroStudio.open()
 
+    if api_token is None:
+        api_token = os.environ.get("ZERO_API_TOKEN", "")
+    api_token = (api_token or "").strip()
+    if rate_limit_per_minute is None:
+        try:
+            rate_limit_per_minute = int(os.environ.get("ZERO_RATE_LIMIT_PER_MINUTE", "600"))
+        except ValueError:
+            rate_limit_per_minute = 600
+    rate_limit = max(1, int(rate_limit_per_minute))
+
     app = Flask(__name__)
     app.config["ZERO_STUDIO"] = studio
+    app.config["ZERO_API_TOKEN"] = api_token
+    app.config["MAX_CONTENT_LENGTH"] = MAX_BODY_BYTES
     app.json.sort_keys = False
+
+    _hits: dict[str, deque[float]] = {}
+    _hits_lock = threading.Lock()
+
+    def _rate_limited(ip: str) -> bool:
+        now = time.time()
+        with _hits_lock:
+            bucket = _hits.setdefault(ip, deque())
+            while bucket and bucket[0] <= now - 60:
+                bucket.popleft()
+            if len(bucket) >= rate_limit:
+                return True
+            bucket.append(now)
+            return False
+
+    @app.before_request
+    def _guard() -> Any:
+        path = request.path or ""
+        if not (path.startswith("/api/") or path.startswith("/artifacts/")):
+            return None
+        if _rate_limited(request.remote_addr or "unknown"):
+            return jsonify({"error": "rate limit exceeded"}), 429
+        if api_token and path != "/api/health":
+            provided = request.headers.get("X-Zero-Token", "")
+            auth = request.headers.get("Authorization", "")
+            if auth.lower().startswith("bearer "):
+                provided = auth[7:].strip()
+            if not provided:
+                provided = request.args.get("token", "")
+            if not hmac.compare_digest(provided, api_token):
+                return jsonify({"error": "unauthorized"}), 401
+        if request.method in {"POST", "PUT", "PATCH", "DELETE"}:
+            origin = request.headers.get("Origin", "")
+            if origin:
+                netloc = urlparse(origin).netloc
+                if netloc and netloc != request.host:
+                    return jsonify({"error": "cross-origin request rejected"}), 403
+        return None
+
+    @app.after_request
+    def _security_headers(resp: Response) -> Response:
+        resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+        resp.headers.setdefault("X-Frame-Options", "DENY")
+        resp.headers.setdefault("Referrer-Policy", "no-referrer")
+        resp.headers.setdefault(
+            "Content-Security-Policy",
+            "default-src 'self'; script-src 'self' 'unsafe-inline'; "
+            "style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'",
+        )
+        if request.path.startswith(("/api/", "/artifacts/")):
+            resp.headers.setdefault("Cache-Control", "no-store")
+        return resp
+
+    @app.errorhandler(404)
+    def _not_found(exc: Any) -> Any:
+        if request.path.startswith(("/api/", "/artifacts/")):
+            return jsonify({"error": "not found"}), 404
+        return exc.get_response()
+
+    @app.errorhandler(405)
+    def _method_not_allowed(exc: Any) -> Any:
+        return jsonify({"error": "method not allowed"}), 405
+
+    @app.errorhandler(413)
+    def _too_large(exc: Any) -> Any:
+        return jsonify({"error": "request body too large"}), 413
 
     def err(exc: Exception) -> tuple[Any, int]:
         if isinstance(exc, NotFound):
@@ -128,14 +251,21 @@ def create_app(studio: Any = None, **_ignored: Any) -> Flask:
             return jsonify({"error": str(exc)}), 400
         if isinstance(exc, ZeroError):
             return jsonify({"error": str(exc)}), 422
-        return jsonify({"error": str(exc)}), 500
+        # Unexpected errors: log server-side, never leak internals to clients.
+        app.logger.exception("unhandled error in ZERO web API")
+        return jsonify({"error": "internal error"}), 500
 
     # ------------------------------------------------------------------ pages
     @app.get("/")
     def index() -> str:
+        # Brand strings are compile-time constants, escaped anyway (defence in
+        # depth). The token is embedded as a JSON string literal with "<"
+        # neutralised so it cannot terminate the <script> block.
+        token_json = json.dumps(api_token).replace("<", "\\u003c")
         return (
-            DASHBOARD_HTML.replace("__PRODUCT__", PRODUCT_NAME)
-            .replace("__BRAND__", BRAND_LINE)
+            DASHBOARD_HTML.replace("__PRODUCT__", _html.escape(PRODUCT_NAME))
+            .replace("__BRAND__", _html.escape(BRAND_LINE))
+            .replace("__API_TOKEN_JSON__", token_json)
         )
 
     # ------------------------------------------------------------------ api
@@ -166,11 +296,15 @@ def create_app(studio: Any = None, **_ignored: Any) -> Flask:
         name = str(body.get("name") or "").strip()
         if not name:
             return jsonify({"error": "project name is required"}), 400
-        project = studio.create_project(
-            name,
-            kind=str(body.get("kind") or "general"),
-            description=str(body.get("description") or ""),
-        )
+        if len(name) > MAX_PROJECT_NAME or any(ord(c) < 32 for c in name):
+            return jsonify({"error": f"project name must be 1-{MAX_PROJECT_NAME} characters"}), 400
+        kind = str(body.get("kind") or "general")
+        if kind not in PROJECT_KINDS:
+            return jsonify({"error": f"unknown project kind {kind!r}; choose from {list(PROJECT_KINDS)}"}), 400
+        description = str(body.get("description") or "")
+        if len(description) > MAX_DESCRIPTION_CHARS:
+            return jsonify({"error": f"description must be at most {MAX_DESCRIPTION_CHARS} characters"}), 400
+        project = studio.create_project(name, kind=kind, description=description)
         return jsonify(project), 201
 
     @app.get("/api/projects/<project_id>")
@@ -194,6 +328,11 @@ def create_app(studio: Any = None, **_ignored: Any) -> Flask:
         path = str(body.get("path") or "")
         if not path:
             return jsonify({"error": "path is required"}), 400
+        source = Path(path)
+        if not source.is_file():
+            return jsonify({"error": "path does not exist or is not a file"}), 400
+        if source.suffix.lower() not in MEDIA_EXTENSIONS:
+            return jsonify({"error": f"unsupported media type {source.suffix!r}"}), 400
         try:
             record = studio.import_media(
                 project_id,
@@ -233,10 +372,19 @@ def create_app(studio: Any = None, **_ignored: Any) -> Flask:
         options = body.get("options") or {}
         if not project_id:
             return jsonify({"error": "project_id is required"}), 400
+        if kind not in PLAN_KINDS:
+            return jsonify({"error": f"unknown kind {kind!r}; choose from {list(PLAN_KINDS)}"}), 400
+        if not isinstance(options, dict):
+            return jsonify({"error": "options must be a JSON object"}), 400
+        if len(req) > MAX_REQUEST_CHARS:
+            return jsonify({"error": f"request must be at most {MAX_REQUEST_CHARS} characters"}), 400
+        use_model = body.get("use_model", False)
+        if not isinstance(use_model, bool):
+            return jsonify({"error": "use_model must be a boolean"}), 400
         try:
             workflow_id = studio.submit(
                 project_id, req, kind=kind, options=options,
-                use_model=bool(body.get("use_model", False)),
+                use_model=use_model,
             )
             return jsonify({"workflow_id": workflow_id, "report": studio.workflow(workflow_id)}), 202
         except ZeroError as exc:
@@ -308,14 +456,24 @@ def create_app(studio: Any = None, **_ignored: Any) -> Flask:
     def voice_speak() -> Any:
         """Synthesise narration into a project via the selected TTS provider."""
         body = request.get_json(silent=True) or {}
+        text = str(body.get("text") or "")
+        if not text.strip():
+            return jsonify({"error": "text is required"}), 400
+        if len(text) > MAX_SPEAK_CHARS:
+            return jsonify({"error": f"text must be at most {MAX_SPEAK_CHARS} characters"}), 400
+        rate = body.get("rate")
+        if rate is not None and (
+            isinstance(rate, bool) or not isinstance(rate, int) or not (-10 <= rate <= 10)
+        ):
+            return jsonify({"error": "rate must be an integer between -10 and 10"}), 400
         try:
             story = studio.studios.get("story")
             result = story.narrate(
                 str(body.get("project_id") or ""),
-                str(body.get("text") or ""),
+                text,
                 name=str(body.get("name") or "narration"),
                 voice=str(body.get("voice") or ""),
-                rate=body.get("rate"),
+                rate=rate,
             )
             return jsonify(result)
         except ZeroError as exc:
@@ -328,8 +486,12 @@ def create_app(studio: Any = None, **_ignored: Any) -> Flask:
         try:
             data_dir = Path(studio.config.data_dir).resolve()
             source = Path(str(body.get("path") or "")).resolve()
-            if not str(source).startswith(str(data_dir)):
+            # is_relative_to (not str.startswith): sibling dirs sharing the
+            # data-dir prefix (e.g. studio_data_evil/) must not pass.
+            if not source.is_relative_to(data_dir):
                 abort(404)
+            if source.suffix.lower() not in AUDIO_EXTENSIONS:
+                return jsonify({"error": "path must be an audio/media file inside the studio data directory"}), 400
             subtitles = studio.studios.get("subtitle")
             result = subtitles.transcribe(
                 str(body.get("project_id") or ""), source,
@@ -339,17 +501,29 @@ def create_app(studio: Any = None, **_ignored: Any) -> Flask:
         except ZeroError as exc:
             return err(exc)
 
+    def _since() -> int | Any:
+        """Parse ?since= once for both event routes; 400 (JSON) on garbage."""
+        try:
+            return int(request.args.get("since") or 0)
+        except (TypeError, ValueError):
+            return jsonify({"error": "since must be an integer"}), 400
+
     @app.get("/api/events")
     def events() -> Any:
-        since = int(request.args.get("since") or 0)
+        since = _since()
+        if not isinstance(since, int):
+            return since
         return jsonify({"events": studio.db.events_since(since)})
 
     @app.get("/api/events/stream")
-    def events_stream() -> Response:
-        since = int(request.args.get("since") or 0)
+    def events_stream() -> Any:
+        since = _since()
+        if not isinstance(since, int):
+            return since
+        cursor_start = since
 
         def gen():
-            cursor = since
+            cursor = cursor_start
             deadline = time.time() + 25
             while time.time() < deadline:
                 batch = studio.db.events_since(cursor, limit=100)
@@ -367,7 +541,7 @@ def create_app(studio: Any = None, **_ignored: Any) -> Flask:
     def artifact(relpath: str) -> Any:
         data_dir = Path(studio.config.data_dir).resolve()
         target = (data_dir / relpath).resolve()
-        if not str(target).startswith(str(data_dir)):
+        if not target.is_relative_to(data_dir):
             abort(404)
         if not target.is_file():
             abort(404)
@@ -380,10 +554,22 @@ def main() -> None:
     from ..app import ZeroStudio
 
     studio = ZeroStudio.open()
-    app = create_app(studio)
     host = str(studio.config.get("host", "127.0.0.1"))
     port = int(studio.config.get("port", 8420))
-    print(f"{PRODUCT_NAME} dashboard on http://{host}:{port}")
+    # Bind guard: loopback by default. A non-loopback bind requires an
+    # explicit opt-in AND an API token — never expose the bridge bare.
+    if not _is_loopback(host):
+        if not os.environ.get("ZERO_WEB_ALLOW_NONLOCAL"):
+            raise SystemExit(
+                f"refusing to bind non-loopback host {host!r}; set "
+                "ZERO_WEB_ALLOW_NONLOCAL=1 (and ZERO_API_TOKEN) to override")
+        if not os.environ.get("ZERO_API_TOKEN"):
+            raise SystemExit(
+                "non-loopback bind requires ZERO_API_TOKEN to be set")
+    app = create_app(studio)
+    has_token = bool(app.config.get("ZERO_API_TOKEN"))
+    print(f"{PRODUCT_NAME} dashboard on http://{host}:{port}"
+          + (" (API token required)" if has_token else ""))
     print(BRAND_LINE)
     app.run(host=host, port=port, debug=False, use_reloader=False)
 

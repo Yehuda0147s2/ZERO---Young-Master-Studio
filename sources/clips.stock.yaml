@@ -1,0 +1,115 @@
+# GTA 6-style vertical edit from licensed stock footage.
+#
+# Source: Pexels (https://www.pexels.com/license/)
+# Pexels free license permits free use, modification, and commercial use.
+# Attribution is not required but is recorded here for traceability.
+# These clips are NOT GTA 6 gameplay and make no claims about any game.
+#
+# Run:
+#   python main.py --config config.stock.yaml --clips sources/clips.stock.yaml --all
+
+clips:
+  - name: "Midnight Miami traffic"
+    local_file: "assets/footage/miami-traffic.mp4"
+    start: "00:00:00.5"
+    end: "00:00:05.0"
+    title: "MIDNIGHT MIAMI"
+    category: "CITY"
+    rights: "licensed"
+    attribution: "Pexels free license — video 9620604 (https://www.pexels.com/video/9620604/)"
+    creator: "Pexels contributor"
+    source_title: "Traffic in the city of Miami"
+    thumbnail_text: "MIDNIGHT MIAMI"
+    description: "Night traffic on a Miami street. Licensed stock footage, not game capture."
+    captions:
+      - start: "00:00:00.6"
+        end: "00:00:02.2"
+        text: "Miami after dark"
+      - start: "00:00:02.4"
+        end: "00:00:04.2"
+        text: "Neon on every corner"
+    claims: []
+
+  - name: "Neon street after dark"
+    local_file: "assets/footage/street-night.mp4"
+    start: "00:00:02"
+    end: "00:00:06.5"
+    title: "NEON STREETS"
+    category: "STREETS"
+    rights: "licensed"
+    attribution: "Pexels free license — video 9956020 (https://www.pexels.com/video/9956020/)"
+    creator: "Pexels contributor"
+    source_title: "Street in city at night"
+    thumbnail_text: "NEON STREETS"
+    description: "A city street lit up at night. Licensed stock footage, not game capture."
+    captions:
+      - start: "00:00:00.5"
+        end: "00:00:02.1"
+        text: "Streetlights and glass"
+      - start: "00:00:02.3"
+        end: "00:00:04.1"
+        text: "The city keeps moving"
+    claims: []
+
+  - name: "Night traffic flow"
+    local_file: "assets/footage/traffic-night.mp4"
+    start: "00:00:01"
+    end: "00:00:05.5"
+    title: "CITY LIGHTS"
+    category: "CITY"
+    rights: "licensed"
+    attribution: "Pexels free license — video 11818869 (https://www.pexels.com/video/11818869/)"
+    creator: "Pexels contributor"
+    source_title: "Traffic on city street at night"
+    thumbnail_text: "CITY LIGHTS"
+    description: "Cars moving through a lit city street at night. Licensed stock footage, not game capture."
+    captions:
+      - start: "00:00:00.5"
+        end: "00:00:02.1"
+        text: "Traffic never sleeps"
+      - start: "00:00:02.3"
+        end: "00:00:04.1"
+        text: "Headlights in the dark"
+    claims: []
+
+  - name: "Car under city lights"
+    local_file: "assets/footage/car-night.mp4"
+    start: "00:00:01"
+    end: "00:00:05.5"
+    title: "AFTER HOURS"
+    category: "CARS"
+    rights: "licensed"
+    attribution: "Pexels free license — video 16120793 (https://www.pexels.com/video/16120793/)"
+    creator: "Pexels contributor"
+    source_title: "A green car parked on the street at night"
+    thumbnail_text: "AFTER HOURS"
+    description: "A car parked on a city street at night. Licensed stock footage, not game capture."
+    captions:
+      - start: "00:00:00.5"
+        end: "00:00:02.1"
+        text: "Parked under the glow"
+      - start: "00:00:02.3"
+        end: "00:00:04.1"
+        text: "Waiting for the night"
+    claims: []
+
+  - name: "Downtown skyline at night"
+    local_file: "assets/footage/skyscraper-night.mp4"
+    start: "00:00:02"
+    end: "00:00:06.5"
+    title: "SKYLINE"
+    category: "CITY"
+    rights: "licensed"
+    attribution: "Pexels free license — video 11335976 (https://www.pexels.com/video/11335976/)"
+    creator: "Pexels contributor"
+    source_title: "Skyscraper at night"
+    thumbnail_text: "SKYLINE"
+    description: "A downtown skyscraper lit at night. Licensed stock footage, not game capture."
+    captions:
+      - start: "00:00:00.5"
+        end: "00:00:02.1"
+        text: "Downtown skyline"
+      - start: "00:00:02.3"
+        end: "00:00:04.1"
+        text: "Lights all the way up"
+    claims: []

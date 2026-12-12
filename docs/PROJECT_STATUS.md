@@ -1,0 +1,159 @@
+# Project Status — ZERO 2.0
+
+**ZERO — YOUNG MASTER 3D STUDIO** · Created under YoungKush Studio M.A.
+Last updated: 2026-12-12
+
+## Summary
+
+ZERO 2.0 is **implemented, wired, and tested**: 229/229 tests pass, including
+a full end-to-end pipeline run with the 3D character verified inside the
+exported video, dedicated acceptance tests A–G (educational video, Shorts,
+music, character animation, architecture viz, multi-agent recovery, offline
+mode), a CLI approval-gate run on a real project, offline voice
+(Windows SAPI TTS + faster-whisper STT round-trip), and voiceover-led shorts
+(narration option → heard-timing captions → narration track in the export,
+character validator + quality gate still PASS), and a self-produced narrated
+tutorial video (`studio.py tutorial` → `ZERO_Tutorial_First_Short.mp4`, see
+`docs/TUTORIAL.md`), scripted Hook→Lock-in→Body→Rehook→Closing→CTA videos
+with template cards and generated backgrounds, and the final-quality 3D
+character preset (supersampling, smooth shading, specular/rim, contact
+shadow). The legacy 1.x pipeline is untouched and still green
+(90 tests). The web dashboard and CLI both drive the same `ZeroStudio`
+container.
+
+## Inspected
+
+- Workspace/toolchain reality (probed, not assumed): Python 3.12.16 venv
+  (no pip), numpy/Pillow/PyYAML/Flask present, FFmpeg 8.0 present;
+  Blender/Android/Rust/Go/cmake/requests/pydantic/torch absent.
+- Existing 1.x engine + verified builds (synthetic, Pexels, Wikimedia CC).
+- `YoungKushVideoStudio/zero_mode/` reference design (mined, not modified).
+
+## Implemented
+
+- **Core**: config (JSON + env), SQLite DB (WAL, migrations, events),
+  project manager (allowlisted docs, backup/restore), asset library
+  (hash-dedupe import, verify), workflow engine (deps, retry, approvals,
+  pause/resume/cancel, crash recovery).
+- **Rendering**: owned numpy 3D rasteriser, Young Master character + pose
+  sheets, FFmpeg compositor with per-export pixel validator, vertical video
+  renderer (reusing 1.x title/ASS builders), procedural music with
+  provenance, architecture orbit renderer, Quality Centre.
+- **Platform**: 13 studios, 13 agents, deterministic orchestrator
+  (optional validated model plans), provider manager (Ollama /
+  OpenAI-compatible / llama.cpp / offline-refusing), Flask dashboard + API +
+  SSE, CLI (`studio.py`).
+- **Upgrades (2026-12-12)**: complete CLI (`approve`, `reject`, `cancel`,
+  `pause`, `resume`, `assets` + `--verify`, `backup`, `backup-db`, `demo`,
+  `pending`); dashboard v2 (global approvals inbox at
+  `/api/pending-approvals`, workflow detail view with task
+  progress/artifacts/errors, task detail API, SSE live event log with
+  auto-refresh); persisted sidecar captions (`.srt` written next to every
+  rendered short and copied alongside the character composite, plus optional
+  soft-subtitle embedding); architecture quality gate now checks the
+  requested render size.
+- **Voice (2026-12-12)**: real offline providers — Windows SAPI TTS
+  (`windows_sapi`, system voices only, no cloning) and faster-whisper STT
+  (`faster_whisper`, cached-model only unless `ZERO_STT_ALLOW_DOWNLOAD=1`) —
+  wired through the provider manager, `StoryStudio.narrate`,
+  `SubtitleStudio.transcribe`, CLI `speak`/`transcribe`, web
+  `/api/voice/speak|transcribe`, and doctor `text_to_speech`/`speech_to_text`
+  checks. Proven by a synthesise-to-transcribe round-trip test and a CLI run on
+  the first-project demo (narration WAV to transcript SRT/ASS in-project).
+- **Voiceover shorts (2026-12-12)**: `narration_text` / `narration_audio`
+  options on `kind="short"` — the script task synthesises narration (SAPI)
+  and transcribes it (faster-whisper) via
+  `StoryStudio.narrate_with_captions`, the video task burns captions with
+  the timings actually heard (clamped to the clip) and renders the narration
+  as the voice track (`ShortSpec.voiceover`, padded/trimmed to duration,
+  mixed under the music bed when present, source audio replaced). Duration
+  defaults to the narration length. Non-short kinds reject narration
+  options, model plans are skipped when narration is requested (never
+  silently dropped), and default plans are unchanged.
+- **Tutorial video + asset-verify fix (2026-12-12)**: `studio.py tutorial`
+  produces a narrated tutorial short in a dedicated `ZERO Tutorial` project
+  (FFmpeg gradient backdrop, SAPI narration, heard-timing captions, character
+  composite, quality PASS 100/100; workflow `wfl_3e8efbf948`). Companion guide
+  in `docs/TUTORIAL.md`; deliverable copied to
+  `ZERO_Tutorial_First_Short.mp4` (+ sidecar SRT). Also fixed
+  `assets --verify`: studio-generated files under `assets/music|character/`
+  are now reported as `generated_files`, not orphans (live demo project:
+  orphans 17 → 0, 34 generated files recognised).
+- **Scripted videos + design system (2026-12-12)**: structured `script`
+  option for `kind="short"` (`zero/scripting.py`): hook/lockin/body/rehook/
+  closing/cta sections validated (placeholders rejected, CTA lead-magnet
+  alignment warned), narrated per section with role voice profiles (rate
+  offset, pause, gain) via `StoryStudio.narrate_script`, heard captions
+  assembled on one timeline (estimated timings flagged when STT has nothing).
+  Template cards (`zero/templates.py`, token palettes in `zero/theming.py`)
+  render hook/lock-in/rehook/closing/CTA overlays timed to section
+  boundaries; generated backgrounds (`zero/backgrounds.py`: gradient/shapes/
+  photo-blur, native 1080×1920, slow-pan animation, bar-detector edge-guard)
+  via `video.background`/`video.palette` options. Character final preset
+  (default): 2× supersampling, smooth normals, specular + rim + fill light,
+  contact shadow (`character_quality="draft"` restores the fast flat look).
+  Tutorial regenerated as a 7-section scripted short (38.3 s, presence PASS,
+  quality 100/100, workflow `wfl_03b159989b`).
+
+## Tests
+
+- **229 passed, 0 failed** (`unittest discover`, ~364 s): 90 legacy + 139 new.
+- Highlights: approval-gate restart, cycle rejection, retry-then-succeed,
+  cancel during work, recovery requeue (no replay of completed work),
+  provider offline refusal, overlay→validator PASS/FAIL pair, full short
+  pipeline e2e, acceptance tests A–G in `tests/test_zero_acceptance.py`
+  (education with user facts only, standalone music provenance, architecture
+  orbit + gate, multi-agent crash recovery, full offline pipeline), the
+  approvals-inbox surfaces, voice round-trip tests in
+  `tests/test_zero_voice.py` (real SAPI synth + faster-whisper transcribe;
+  honest skips when a provider is absent), and voiceover tests in
+  `tests/test_zero_voiceover.py` (plan shape/rejection, renderer pads/trims
+  and mixes the narration track, full narrated-short E2E with character
+  presence PASS and quality PASS), and tutorial tests in
+  `tests/test_zero_tutorial.py` (narration script, CLI wiring, background
+  never trips the bar detector, generated-vs-orphan asset partition), and
+  scripted-video tests in `tests/test_zero_scripted.py` (script validation/
+  assembly, plan wiring, card + background generation, timed renderer
+  overlays visible in export frames, fake-provider scripted narration,
+  3D quality presets, full scripted E2E with background + cards +
+  presence/quality PASS).
+
+## Known bugs / limitations
+
+- None open in the test suite. Known product limitations (documented in
+  `AGENTS.md`): CPU rasteriser speed/quality ceiling; voice is Windows-only
+  SAPI system voices (no cloning) and cached-model faster-whisper (tiny.en by
+  default — other languages need their model cached or an explicit
+  `ZERO_STT_ALLOW_DOWNLOAD=1`); a narration longer than the source clip is
+  truncated to the source duration (surfaced as a VideoAgent warning — use
+  footage at least as long as the narration); CC upscaling softness;
+  synthetic sample assets are test tones/footage only. Disk headroom is low
+  (~1.7 GB free at last doctor check) — renders are ~2 MB per short but pose
+  sheets add up.
+- Two bugs were found *by* the new tests and fixed (approve() not restarting
+  the runner; approval ordering tie on 1-second timestamps).
+
+## Dependencies
+
+Runtime: Python 3.12 venv (numpy, Pillow, PyYAML, Flask), FFmpeg/FFprobe 8.0.
+Optional: a local Ollama/llama.cpp/OpenAI-compatible model (env-configured).
+Development: none beyond unittest (stdlib). No pip installs performed.
+
+## Commands
+
+```powershell
+& "..\YoungKushVideoStudio\.venv\Scripts\python.exe" studio.py doctor
+& "..\YoungKushVideoStudio\.venv\Scripts\python.exe" studio.py web
+& "..\YoungKushVideoStudio\.venv\Scripts\python.exe" -m unittest discover -s tests -t .
+```
+
+## Next task
+
+1. Browser-verify the dashboard (v2 + voice card) visually with Playwright
+   against a running `studio.py web`, including the approvals inbox and a
+   live workflow detail view.
+2. Optional follow-ups: Phase B neural TTS (Piper) — needs your explicit
+   go-ahead for a one-time binary/voice install (disk is tight); configure a
+   local model (Ollama) to enable model story outlines (probe first —
+   currently down); scripted structure for `kind="education"`;
+   `ZERO_STT_MODEL=base` for better STT accuracy (already cached).

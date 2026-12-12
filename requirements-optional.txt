@@ -1,0 +1,3 @@
+# Optional extras. The pipeline reports their absence clearly and continues.
+opencv-python-headless>=4.9.0   # crop.mode: subject (motion-centroid framing)
+faster-whisper>=1.0.0           # clip.whisper / subtitles.mode: whisper

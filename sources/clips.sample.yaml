@@ -1,0 +1,48 @@
+# Offline demo sources. All footage and music are generated locally and are
+# owned by the operator. Run: python tools/make_sample.py
+
+clips:
+  - name: "Synthetic test clip one"
+    local_file: "assets/sample/synthetic_gameplay.mp4"
+    start: "00:00:00"
+    end: "00:00:03"
+    title: "SYNTHETIC TEST CLIP ONE"
+    category: "TEST"
+    rights: "owned"
+    synthetic: true
+    attribution: "Synthetic footage generated locally with FFmpeg testsrc2"
+    creator: "ZERO test fixture"
+    source_title: "Synthetic test footage"
+    thumbnail_text: "SYNTHETIC TEST"
+    description: "First synthetic clip used to verify the ZERO pipeline end to end."
+    captions:
+      - start: "00:00:00.3"
+        end: "00:00:01.6"
+        text: "This is a synthetic test clip"
+      - start: "00:00:01.8"
+        end: "00:00:02.8"
+        text: "No game footage is used here"
+    claims: []
+
+  - name: "Synthetic test clip two"
+    local_file: "assets/sample/synthetic_gameplay.mp4"
+    start: "00:00:03"
+    end: "00:00:06"
+    title: "SYNTHETIC TEST CLIP TWO"
+    category: "TEST"
+    rights: "owned"
+    synthetic: true
+    attribution: "Synthetic footage generated locally with FFmpeg testsrc2"
+    creator: "ZERO test fixture"
+    source_title: "Synthetic test footage"
+    thumbnail_text: "VERTICAL CROP TEST"
+    description: "Second synthetic clip used to verify compilation and metadata."
+    music: "assets/music/synthetic_bed.wav"
+    captions:
+      - start: "00:00:00.2"
+        end: "00:00:01.5"
+        text: "Compilation and metadata test"
+      - start: "00:00:01.7"
+        end: "00:00:02.7"
+        text: "Music bed and captions mixed"
+    claims: []

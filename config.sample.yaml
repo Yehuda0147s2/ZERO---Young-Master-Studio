@@ -1,0 +1,80 @@
+# Offline verification config.
+# Uses only synthetic footage generated locally by tools/make_sample.py.
+# It does not claim to depict GTA 6 or any commercial game.
+
+paths:
+  downloads: downloads
+  work: processing/work_sample
+  output_shorts: output_sample/shorts
+  output_compilations: output_sample/compilations
+  output_metadata: output_sample/metadata
+  logs: logs
+  assets: assets
+  music: assets/music
+  fonts: assets/fonts
+
+video:
+  width: 1080
+  height: 1920
+  fps: 30
+  codec: libx264
+  crf: 23
+  preset: veryfast
+  pixel_format: yuv420p
+  audio_codec: aac
+  audio_bitrate: 192k
+  audio_rate: 48000
+  audio_channels: 2
+
+crop:
+  mode: center
+  position: 0.5
+
+titles:
+  enabled: true
+  font_size: 112
+  accent: "#F5C518"
+  fade_in: 0.35
+  fade_out: 0.35
+
+effects:
+  zoom: 0.06
+  easing: ease_in_out
+  fade_in: 0.3
+  fade_out: 0.3
+
+audio:
+  normalize: true
+  loudness_lufs: -14
+  true_peak: -1.5
+  gameplay_volume: 1.0
+  music_volume: 0.12
+  fade_in: 0.4
+  fade_out: 0.6
+
+subtitles:
+  enabled: true
+  mode: auto
+  highlight_words: true
+  max_chars: 34
+
+metadata:
+  hashtags: [ZEROTest, VerticalVideo, Demo]
+  editing_disclosure: >-
+    Synthetic pipeline demo edited with ZERO. No commercial game footage is used.
+  disclaimer: >-
+    Synthetic test footage generated locally with FFmpeg. This is not game
+    footage and makes no claims about any commercial game.
+  thumbnail_suffix: ""
+
+compilation:
+  enabled: true
+  filename: SAMPLE_COMPILATION.mp4
+  max_clips: 10
+
+safety:
+  require_rights_attestation: true
+  allow_publish: false
+  min_free_gb: 2
+  min_clip_seconds: 1
+  max_clip_seconds: 180

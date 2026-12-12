@@ -1,0 +1,82 @@
+# GTA 6-style vertical edit built from licensed stock footage.
+# Footage: Pexels free license (see sources/clips.stock.yaml).
+# This is NOT game capture and makes no claims about any commercial game.
+
+paths:
+  downloads: downloads
+  work: processing/work_stock
+  output_shorts: output_stock/shorts
+  output_compilations: output_stock/compilations
+  output_metadata: output_stock/metadata
+  logs: logs
+  assets: assets
+  music: assets/music
+  fonts: assets/fonts
+
+video:
+  width: 1080
+  height: 1920
+  fps: 30
+  codec: libx264
+  crf: 22
+  preset: veryfast
+  pixel_format: yuv420p
+  audio_codec: aac
+  audio_bitrate: 192k
+  audio_rate: 48000
+  audio_channels: 2
+
+crop:
+  mode: center
+  position: 0.5
+
+titles:
+  enabled: true
+  font_size: 118
+  accent: "#FF3D7F"
+  fade_in: 0.35
+  fade_out: 0.35
+
+effects:
+  zoom: 0.07
+  easing: ease_in_out
+  fade_in: 0.3
+  fade_out: 0.3
+
+audio:
+  normalize: true
+  loudness_lufs: -14
+  true_peak: -1.5
+  gameplay_volume: 0.75
+  music_volume: 0.12
+  fade_in: 0.35
+  fade_out: 0.5
+
+subtitles:
+  enabled: true
+  mode: auto
+  highlight_words: true
+  max_chars: 34
+
+metadata:
+  hashtags: [NeonNights, CityLights, VerticalVideo, NightDrive]
+  editing_disclosure: >-
+    Vertical fan-style edit made with ZERO. Footage is licensed stock, not
+    gameplay capture.
+  disclaimer: >-
+    Licensed stock footage (Pexels free license). This is not GTA 6 gameplay
+    and is not affiliated with Rockstar Games. It makes no claims about any
+    game's features.
+  thumbnail_suffix: ""
+
+compilation:
+  enabled: true
+  filename: NEON_NIGHTS_COMPILATION.mp4
+  max_clips: 10
+
+safety:
+  require_rights_attestation: true
+  allow_publish: false
+  min_free_gb: 2
+  min_clip_seconds: 1
+  max_clip_seconds: 180

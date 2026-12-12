@@ -1,0 +1,146 @@
+# Authorized CC / public-domain source list.
+#
+# Every entry below is real footage hosted on Wikimedia Commons under a
+# Creative Commons license that permits reuse and adaptation. The license,
+# creator and source page are recorded for attribution. ZERO downloads only the
+# requested timestamp range, crops it vertically and bakes a stylized title.
+#
+# These are real night-city / driving shots, NOT GTA 6 gameplay. Descriptions
+# say so explicitly. No gameplay, cheat-code or feature claims are made.
+#
+# License summary:
+#   City at night .............. CC BY 3.0
+#   Marine Drive, Mumbai ....... CC BY-SA 4.0
+#   Mango Avenue, Cebu City .... CC BY-SA 4.0
+#   Tomitz Tunnel, Steyr ....... CC BY-SA 4.0
+#
+# The files in assets/cc/ were fetched once from Wikimedia's published 1080p VP9
+# transcodes (tools/fetch_cc_sources.ps1, one file at a time with a 120 s
+# cooldown). Wikimedia rate-limits automated clients on upload.wikimedia.org, so
+# the pipeline reads local copies instead of re-opening the remote file.
+# Re-check the license on each Commons page before publishing an edit.
+
+clips:
+  - name: "City after dark"
+    # Source: https://upload.wikimedia.org/wikipedia/commons/c/cd/City_at_night.webm
+    local_file: "assets/cc/city-at-night.webm"
+    start: "00:00:05"
+    end: "00:00:17"
+    title: "CITY AFTER DARK"
+    category: "NIGHT CITY"
+    rights: "creative_commons"
+    creator: "Editor (YouTube)"
+    attribution: >-
+      "City at night", Wikimedia Commons, CC BY 3.0
+      (https://creativecommons.org/licenses/by/3.0/); cropped and edited.
+    source_title: "Wikimedia Commons: File:City at night.webm"
+    thumbnail_text: "CITY AFTER DARK"
+    description: >-
+      Aerial night footage of San Francisco, California. Real footage, cropped
+      vertical and stylized for a cinematic short. This is not GTA 6 gameplay.
+    hashtags: [NightCity, CityLights, Cinematic, GTA6Style]
+    captions:
+      - start: "00:00:00.5"
+        end: "00:00:03.5"
+        text: "San Francisco after dark"
+      - start: "00:00:03.8"
+        end: "00:00:07.0"
+        text: "Real aerial footage"
+      - start: "00:00:07.3"
+        end: "00:00:11.5"
+        text: "Not game footage"
+    claims: []
+
+  - name: "Neon tunnel run"
+    # Source: https://upload.wikimedia.org/wikipedia/commons/6/65/Fahrt_durch_den_Tomitztunnel_1.webm
+    local_file: "assets/cc/tomitztunnel.webm"
+    start: "00:00:05"
+    end: "00:00:17"
+    title: "NEON TUNNEL RUN"
+    category: "NIGHT DRIVE"
+    rights: "creative_commons"
+    creator: "Christoph Waghubinger (Lewenstein)"
+    attribution: >-
+      "Fahrt durch den Tomitztunnel 1" by Christoph Waghubinger (Lewenstein),
+      Wikimedia Commons, CC BY-SA 4.0
+      (https://creativecommons.org/licenses/by-sa/4.0/); cropped and edited,
+      shared under the same license.
+    source_title: "Wikimedia Commons: File:Fahrt durch den Tomitztunnel 1.webm"
+    thumbnail_text: "NEON TUNNEL RUN"
+    description: >-
+      Driving POV through the Tomitz Tunnel in Steyr, Austria. Real footage,
+      cropped vertical and stylized. This is not GTA 6 gameplay.
+    hashtags: [NightDrive, Tunnel, Cinematic, GTA6Style]
+    captions:
+      - start: "00:00:00.5"
+        end: "00:00:03.5"
+        text: "Tomitz Tunnel, Steyr, Austria"
+      - start: "00:00:03.8"
+        end: "00:00:07.2"
+        text: "Real driving POV"
+      - start: "00:00:07.5"
+        end: "00:00:11.5"
+        text: "Not game footage"
+    claims: []
+
+  - name: "Coastline lights"
+    # Source: https://upload.wikimedia.org/wikipedia/commons/5/5b/Timelapse_at_Marine_Drive_Mumbai.webm
+    local_file: "assets/cc/marine-drive.webm"
+    start: "00:00:09"
+    end: "00:00:21"
+    title: "COASTLINE LIGHTS"
+    category: "CITY LIGHTS"
+    rights: "creative_commons"
+    creator: "Tiven Gonsalves"
+    attribution: >-
+      "Timelapse at Marine Drive Mumbai" by Tiven Gonsalves, Wikimedia Commons,
+      CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/); cropped
+      and edited, shared under the same license.
+    source_title: "Wikimedia Commons: File:Timelapse at Marine Drive Mumbai.webm"
+    thumbnail_text: "COASTLINE LIGHTS"
+    description: >-
+      Night timelapse of Marine Drive in Mumbai, India. Real footage, cropped
+      vertical and stylized. This is not GTA 6 gameplay.
+    hashtags: [Mumbai, NightCity, Timelapse, Cinematic, GTA6Style]
+    captions:
+      - start: "00:00:00.5"
+        end: "00:00:03.8"
+        text: "Marine Drive, Mumbai"
+      - start: "00:00:04.0"
+        end: "00:00:07.6"
+        text: "Night timelapse"
+      - start: "00:00:07.8"
+        end: "00:00:11.6"
+        text: "Real footage, stylized edit"
+    claims: []
+
+  - name: "Midnight traffic"
+    # Source: https://upload.wikimedia.org/wikipedia/commons/1/16/Traffic_situation_in_Mango_Avenue_Cebu_City.webm
+    local_file: "assets/cc/mango-avenue.webm"
+    start: "00:00:35"
+    end: "00:00:47"
+    title: "MIDNIGHT TRAFFIC"
+    category: "STREET"
+    rights: "creative_commons"
+    creator: "Lady01v"
+    attribution: >-
+      "Traffic situation in Mango Avenue Cebu City" by Lady01v, Wikimedia
+      Commons, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/);
+      cropped and edited, shared under the same license.
+    source_title: "Wikimedia Commons: File:Traffic situation in Mango Avenue Cebu City.webm"
+    thumbnail_text: "MIDNIGHT TRAFFIC"
+    description: >-
+      Night street traffic on Mango Avenue in Cebu City, Philippines. Real
+      footage, cropped vertical and stylized. This is not GTA 6 gameplay.
+    hashtags: [Cebu, StreetPhotography, NightDrive, Cinematic, GTA6Style]
+    captions:
+      - start: "00:00:00.5"
+        end: "00:00:03.5"
+        text: "Mango Avenue, Cebu City"
+      - start: "00:00:03.8"
+        end: "00:00:07.4"
+        text: "Night street traffic"
+      - start: "00:00:07.6"
+        end: "00:00:11.6"
+        text: "Real footage, stylized edit"
+    claims: []

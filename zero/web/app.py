@@ -1,0 +1,392 @@
+"""Flask dashboard for ZERO — Young Master 3D Studio.
+
+Local-only by default (binds 127.0.0.1). The dashboard is a thin client over
+:class:`zero.app.ZeroStudio`: projects, assets, workflows, approvals, events,
+providers and studios. Artifact serving is restricted to files inside the
+configured data directory.
+"""
+from __future__ import annotations
+
+import json
+import time
+from pathlib import Path
+from typing import Any
+
+from flask import Flask, Response, abort, jsonify, request, send_file
+
+from .. import BRAND_LINE, PRODUCT_NAME, VERSION
+from ..errors import NotFound, ValidationError, ZeroError
+
+DASHBOARD_HTML = """<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__PRODUCT__</title>
+<style>
+ body{font-family:Segoe UI,system-ui,sans-serif;background:#0e0d14;color:#eceaf2;margin:0}
+ header{padding:18px 24px;border-bottom:1px solid #2a2738;display:flex;justify-content:space-between;align-items:center}
+ h1{margin:0;font-size:22px;letter-spacing:.5px}
+ .brand{color:#c8c4d6;font-size:13px;margin-top:4px}
+ .live{font-size:12px;color:#9a96ab}
+ .live .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#4ade80;margin-right:6px}
+ .live .dot.off{background:#666}
+ main{padding:24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+ .card{background:#17161f;border:1px solid #2a2738;border-radius:10px;padding:16px}
+ .card h2{margin:0 0 10px;font-size:15px}
+ .card.full{grid-column:1/-1}
+ button{background:#ce2c5c;color:#fff;border:0;border-radius:6px;padding:8px 14px;cursor:pointer}
+ button.secondary{background:#2a2738}
+ button.small{padding:4px 10px;font-size:12px}
+ button.danger{background:#7a1f3d}
+ input,select,textarea{background:#0e0d14;color:#eceaf2;border:1px solid #3a3648;border-radius:6px;padding:8px;width:100%;box-sizing:border-box;margin:4px 0 10px}
+ pre{white-space:pre-wrap;font-size:12px;max-height:320px;overflow:auto;background:#0e0d14;padding:10px;border-radius:8px}
+ .pill{display:inline-block;background:#2a2738;border-radius:999px;padding:2px 10px;font-size:12px;margin-right:6px}
+ .pill.ready{background:#14532d}
+ .pill.waiting{background:#78350f}
+ .pill.failed{background:#7f1d1d}
+ .pill.done{background:#14532d}
+ .row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #2a2738}
+ .row:last-child{border-bottom:0}
+ .muted{color:#9a96ab;font-size:12px}
+ .task{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #2a2738}
+ .task:last-child{border-bottom:0}
+ .bar{height:6px;background:#2a2738;border-radius:3px;overflow:hidden;margin-top:4px}
+ .bar>div{height:100%;background:#ce2c5c}
+ a{color:#f472b6}
+ .hidden{display:none}
+</style></head><body>
+<header>
+ <div><h1>__PRODUCT__</h1><div class="brand">__BRAND__</div></div>
+ <div class="live"><span id="live-dot" class="dot off"></span><span id="live-text">live updates off</span></div>
+</header>
+<main>
+ <section class="card"><h2>System</h2><div id="health">loading…</div>
+  <div style="margin-top:10px"><button class="secondary" onclick="loadHealth()">Refresh</button></div></section>
+ <section class="card"><h2>Projects</h2><div id="projects">loading…</div>
+  <input id="pname" placeholder="New project name">
+  <button onclick="createProject()">Create project</button></section>
+ <section class="card"><h2>New workflow</h2>
+  <label>Project <select id="wf-project"></select></label>
+  <label>Kind <select id="wf-kind"><option>short</option><option>education</option><option>music</option><option>architecture</option><option>character</option></select></label>
+  <label>Request <textarea id="wf-request" rows="3" placeholder="Describe the piece…"></textarea></label>
+  <button onclick="submitWorkflow()">Plan &amp; run</button>
+  <pre id="wf-out" class="hidden"></pre></section>
+ <section class="card"><h2>Approvals inbox</h2><div id="approvals">loading…</div>
+  <div class="muted" style="margin-top:8px">Tasks waiting for your decision appear here. Nothing publishes without approval.</div></section>
+ <section class="card"><h2>Workflows</h2><div id="workflows">loading…</div></section>
+ <section class="card full hidden" id="wf-detail-card"><h2>Workflow detail</h2>
+  <div id="wf-detail">Select a workflow to see its tasks.</div></section>
+ <section class="card"><h2>Voice (offline)</h2>
+  <label>Text to speak <textarea id="voice-text" rows="2" placeholder="Narration text…"></textarea></label>
+  <button onclick="speakVoice()">Speak into project</button>
+  <label style="margin-top:10px">Audio path (inside studio_data) <input id="voice-audio" placeholder="projects/…/narration.wav"></label>
+  <button class="secondary" onclick="transcribeVoice()">Transcribe to captions</button>
+  <pre id="voice-out" class="hidden"></pre>
+  <div class="muted" style="margin-top:8px">System TTS voices + local faster-whisper. Nothing leaves this machine; pick the project in “New workflow”.</div></section>
+ <section class="card"><h2>Studios (13)</h2><div id="studios">loading…</div></section>
+ <section class="card"><h2>Providers</h2><pre id="providers">loading…</pre></section>
+ <section class="card"><h2>Doctor</h2><pre id="doctor">loading…</pre>
+  <div style="margin-top:10px"><button class="secondary" onclick="loadDoctor()">Re-check</button></div></section>
+ <section class="card full"><h2>Event log</h2><pre id="events">connecting…</pre></section>
+</main>
+<script>
+let eventSource=null;
+async function j(url,opts){const r=await fetch(url,opts);const t=await r.text();try{return JSON.parse(t);}catch(e){return {error:t};}}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function pill(status){const s=String(status||'');let cls='';if(/waiting/i.test(s))cls='waiting';else if(/fail/i.test(s))cls='failed';else if(/complete|done/i.test(s))cls='done';else if(/ready/i.test(s))cls='ready';return '<span class="pill '+cls+'">'+esc(s)+'</span>';}
+async function loadHealth(){const d=await j('/api/health');document.getElementById('health').innerHTML='<span class="pill">v'+esc(d.version)+'</span>'+pill(d.ready?'ready':'degraded')+' <div class="muted">'+esc(d.credit||'')+'</div>';}
+async function loadProjects(){const d=await j('/api/projects');const list=d.projects||d;document.getElementById('projects').innerHTML=list.map(p=>'<div class="row"><div>'+esc(p.name)+' <small class="muted">'+esc(p.id)+'</small></div></div>').join('')||'<span class="muted">none</span>';document.getElementById('wf-project').innerHTML=list.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('');}
+async function createProject(){const name=document.getElementById('pname').value;if(!name)return;await j('/api/projects',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})});document.getElementById('pname').value='';loadProjects();}
+async function submitWorkflow(){const body={project_id:document.getElementById('wf-project').value,kind:document.getElementById('wf-kind').value,request:document.getElementById('wf-request').value};const out=document.getElementById('wf-out');out.classList.remove('hidden');out.textContent='submitting…';const d=await j('/api/workflows',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});out.textContent=JSON.stringify(d,null,2);loadWorkflows();loadApprovals();}
+async function loadWorkflows(){const d=await j('/api/workflows');const list=d.workflows||d;document.getElementById('workflows').innerHTML=list.map(w=>'<div class="row"><div><a href="#" onclick="showWorkflow(\\''+esc(w.id)+'\\');return false;">'+esc(w.name)+'</a> <small class="muted">'+esc(w.id)+'</small><div class="muted">'+esc(w.request||'')+'</div></div>'+pill(w.status)+'</div>').join('')||'<span class="muted">none</span>';}
+async function showWorkflow(id){const card=document.getElementById('wf-detail-card');card.classList.remove('hidden');const box=document.getElementById('wf-detail');box.textContent='loading…';const d=await j('/api/workflows/'+encodeURIComponent(id));const wf=d.workflow||{};const tasks=d.tasks||[];let h='<div class="row"><div><b>'+esc(wf.name||id)+'</b> <small class="muted">'+esc(id)+'</small><div class="muted">'+esc(wf.request||'')+'</div></div>'+pill(wf.status)+'</div>';h+=tasks.map(t=>'<div class="task"><div style="flex:1"><div>'+esc(t.name)+' <small class="muted">'+esc(t.agent)+' · '+esc(t.key)+'</small></div><div class="bar"><div style="width:'+Math.round((t.progress||0)*100)+'%"></div></div><div class="muted">'+esc(t.summary||'')+(t.error?' · '+esc(t.error):'')+'</div></div>'+pill(t.status)+'</div>').join('')||'<div class="muted">no tasks</div>';if(d.artifacts&&d.artifacts.length){h+='<h3 style="margin:14px 0 6px;font-size:13px">Artifacts</h3>'+d.artifacts.map(a=>'<div class="muted">'+esc(a.kind||'')+' · '+esc(a.label||'')+' · '+esc(a.path||'')+'</div>').join('');}if(d.errors&&d.errors.length){h+='<h3 style="margin:14px 0 6px;font-size:13px">Errors</h3><pre>'+esc(JSON.stringify(d.errors,null,2))+'</pre>';}box.innerHTML=h;card.scrollIntoView({behavior:'smooth'});}
+async function loadApprovals(){const d=await j('/api/pending-approvals');const list=d.pending||d||[];const box=document.getElementById('approvals');if(!list.length){box.innerHTML='<span class="muted">No tasks waiting for approval.</span>';return;}box.innerHTML=list.map(p=>'<div class="row"><div><b>'+esc(p.task_name||p.name||'Task')+'</b> <small class="muted">'+esc(p.task_id||p.id||'')+'</small><div class="muted">'+esc(p.workflow_name||'')+' · '+esc(p.agent||'')+'</div></div><div><button class="small" onclick="decide(\\''+esc(p.task_id||p.id)+'\\',\\'approve\\')">Approve</button> <button class="small danger" onclick="decide(\\''+esc(p.task_id||p.id)+'\\',\\'reject\\')">Reject</button></div></div>').join('');}
+async function decide(taskId,action){const note=prompt((action==='approve'?'Approve':'Reject')+' note (optional):','')||'';await j('/api/tasks/'+encodeURIComponent(taskId)+'/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({note})});loadApprovals();loadWorkflows();}
+async function speakVoice(){const out=document.getElementById('voice-out');out.classList.remove('hidden');out.textContent='speaking…';const d=await j('/api/voice/speak',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({project_id:document.getElementById('wf-project').value,text:document.getElementById('voice-text').value})});out.textContent=JSON.stringify(d,null,2);}\nasync function transcribeVoice(){const out=document.getElementById('voice-out');out.classList.remove('hidden');out.textContent='transcribing locally…';const d=await j('/api/voice/transcribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({project_id:document.getElementById('wf-project').value,path:document.getElementById('voice-audio').value})});out.textContent=JSON.stringify(d,null,2);}\nasync function loadStudios(){const d=await j('/api/studios');const list=d.studios||d;document.getElementById('studios').innerHTML=list.map(s=>'<div class="row"><div>'+esc(s.title)+' <small class="muted">'+esc(s.id)+'</small><div class="muted">tools: '+esc((s.tools||[]).join(', '))+'</div></div>'+pill(s.available===false?'unavailable':(s.status||'ready'))+'</div>').join('');}
+async function loadProviders(){const d=await j('/api/providers');document.getElementById('providers').textContent=JSON.stringify(d,null,2);}
+async function loadDoctor(){const d=await j('/api/doctor');document.getElementById('doctor').textContent=JSON.stringify(d.checks||d,null,2);loadHealth();}
+function pushEvent(ev){const box=document.getElementById('events');const line='['+ev.ts+'] '+ev.kind+' '+(ev.workflow_id||'')+' '+(ev.task_id||'')+' '+JSON.stringify(ev.payload||{});box.textContent=(line+'\\n'+box.textContent).split('\\n').slice(0,120).join('\\n');}
+function connectEvents(){try{if(eventSource)eventSource.close();}catch(e){}eventSource=new EventSource('/api/events/stream');const dot=document.getElementById('live-dot');const txt=document.getElementById('live-text');eventSource.onopen=()=>{dot.classList.remove('off');txt.textContent='live updates connected';};eventSource.onmessage=(m)=>{try{const ev=JSON.parse(m.data);pushEvent(ev);if(['workflow.created','workflow.finished','task.completed','task.failed','task.awaiting_approval','task.approved','task.rejected'].includes(ev.kind)){loadWorkflows();loadApprovals();}}catch(e){}};eventSource.onerror=()=>{dot.classList.add('off');txt.textContent='live updates reconnecting…';setTimeout(connectEvents,3000);};}
+loadHealth();loadProjects();loadWorkflows();loadApprovals();loadStudios();loadProviders();loadDoctor();connectEvents();
+</script></body></html>"""
+
+
+def create_app(studio: Any = None, **_ignored: Any) -> Flask:
+    """Build the Flask application around a ZeroStudio instance."""
+    if studio is None:
+        from ..app import ZeroStudio
+
+        studio = ZeroStudio.open()
+
+    app = Flask(__name__)
+    app.config["ZERO_STUDIO"] = studio
+    app.json.sort_keys = False
+
+    def err(exc: Exception) -> tuple[Any, int]:
+        if isinstance(exc, NotFound):
+            return jsonify({"error": str(exc)}), 404
+        if isinstance(exc, ValidationError):
+            return jsonify({"error": str(exc)}), 400
+        if isinstance(exc, ZeroError):
+            return jsonify({"error": str(exc)}), 422
+        return jsonify({"error": str(exc)}), 500
+
+    # ------------------------------------------------------------------ pages
+    @app.get("/")
+    def index() -> str:
+        return (
+            DASHBOARD_HTML.replace("__PRODUCT__", PRODUCT_NAME)
+            .replace("__BRAND__", BRAND_LINE)
+        )
+
+    # ------------------------------------------------------------------ api
+    @app.get("/api/health")
+    def health() -> Any:
+        doctor = studio.doctor()
+        return jsonify(
+            {
+                "ok": True,
+                "product": PRODUCT_NAME,
+                "version": VERSION,
+                "ready": doctor.get("ready", False),
+                "credit": BRAND_LINE,
+            }
+        )
+
+    @app.get("/api/doctor")
+    def doctor() -> Any:
+        return jsonify(studio.doctor())
+
+    @app.get("/api/projects")
+    def list_projects() -> Any:
+        return jsonify({"projects": studio.list_projects()})
+
+    @app.post("/api/projects")
+    def create_project() -> Any:
+        body = request.get_json(silent=True) or {}
+        name = str(body.get("name") or "").strip()
+        if not name:
+            return jsonify({"error": "project name is required"}), 400
+        project = studio.create_project(
+            name,
+            kind=str(body.get("kind") or "general"),
+            description=str(body.get("description") or ""),
+        )
+        return jsonify(project), 201
+
+    @app.get("/api/projects/<project_id>")
+    def project_detail(project_id: str) -> Any:
+        try:
+            return jsonify(studio.project_detail(project_id))
+        except ZeroError as exc:
+            return err(exc)
+
+    @app.get("/api/projects/<project_id>/assets")
+    def project_assets(project_id: str) -> Any:
+        try:
+            detail = studio.project_detail(project_id)
+            return jsonify({"assets": detail["assets"]})
+        except ZeroError as exc:
+            return err(exc)
+
+    @app.post("/api/projects/<project_id>/assets/import")
+    def import_asset(project_id: str) -> Any:
+        body = request.get_json(silent=True) or {}
+        path = str(body.get("path") or "")
+        if not path:
+            return jsonify({"error": "path is required"}), 400
+        try:
+            record = studio.import_media(
+                project_id,
+                path,
+                license=str(body.get("license") or ""),
+                creator=str(body.get("creator") or ""),
+                source_url=str(body.get("source_url") or ""),
+                kind=body.get("kind"),
+            )
+            return jsonify(record), 201
+        except ZeroError as exc:
+            return err(exc)
+
+    @app.get("/api/studios")
+    def studios() -> Any:
+        return jsonify({"studios": studio.studio_status()})
+
+    @app.get("/api/agents")
+    def agents() -> Any:
+        return jsonify({"agents": [a.describe() for a in studio.agents.values()]})
+
+    @app.get("/api/providers")
+    def providers() -> Any:
+        return jsonify(studio.provider_status())
+
+    @app.get("/api/workflows")
+    def workflows() -> Any:
+        project_id = request.args.get("project_id") or None
+        return jsonify({"workflows": studio.workflows(project_id)})
+
+    @app.post("/api/workflows")
+    def submit_workflow() -> Any:
+        body = request.get_json(silent=True) or {}
+        project_id = str(body.get("project_id") or "")
+        req = str(body.get("request") or "")
+        kind = str(body.get("kind") or "short")
+        options = body.get("options") or {}
+        if not project_id:
+            return jsonify({"error": "project_id is required"}), 400
+        try:
+            workflow_id = studio.submit(
+                project_id, req, kind=kind, options=options,
+                use_model=bool(body.get("use_model", False)),
+            )
+            return jsonify({"workflow_id": workflow_id, "report": studio.workflow(workflow_id)}), 202
+        except ZeroError as exc:
+            return err(exc)
+
+    @app.get("/api/workflows/<workflow_id>")
+    def workflow_report(workflow_id: str) -> Any:
+        try:
+            return jsonify(studio.workflow(workflow_id))
+        except ZeroError as exc:
+            return err(exc)
+
+    @app.post("/api/workflows/<workflow_id>/<action>")
+    def workflow_action(workflow_id: str, action: str) -> Any:
+        engine = studio.engine
+        try:
+            if action == "pause":
+                engine.pause(workflow_id)
+            elif action == "resume":
+                engine.resume(workflow_id)
+            elif action == "cancel":
+                engine.cancel(workflow_id)
+            else:
+                abort(404)
+            return jsonify(studio.workflow(workflow_id))
+        except ZeroError as exc:
+            return err(exc)
+
+    @app.post("/api/tasks/<task_id>/<action>")
+    def task_action(task_id: str, action: str) -> Any:
+        engine = studio.engine
+        body = request.get_json(silent=True) or {}
+        note = str(body.get("note") or "")
+        try:
+            if action == "approve":
+                record = engine.approve(task_id, note=note)
+            elif action == "reject":
+                record = engine.reject(task_id, note=note)
+            else:
+                abort(404)
+            return jsonify(record.to_dict())
+        except ZeroError as exc:
+            return err(exc)
+
+    @app.get("/api/workflows/<workflow_id>/approvals")
+    def workflow_approvals(workflow_id: str) -> Any:
+        try:
+            return jsonify({"approvals": studio.approvals(workflow_id)})
+        except ZeroError as exc:
+            return err(exc)
+
+    @app.get("/api/tasks/<task_id>")
+    def task_detail(task_id: str) -> Any:
+        try:
+            record = studio.engine.task(task_id)
+            return jsonify(record.to_dict())
+        except ZeroError as exc:
+            return err(exc)
+
+    @app.get("/api/pending-approvals")
+    def pending_approvals() -> Any:
+        """Global approvals inbox: every task currently waiting for a human decision."""
+        try:
+            return jsonify({"pending": studio.pending_approvals()})
+        except ZeroError as exc:
+            return err(exc)
+
+    @app.post("/api/voice/speak")
+    def voice_speak() -> Any:
+        """Synthesise narration into a project via the selected TTS provider."""
+        body = request.get_json(silent=True) or {}
+        try:
+            story = studio.studios.get("story")
+            result = story.narrate(
+                str(body.get("project_id") or ""),
+                str(body.get("text") or ""),
+                name=str(body.get("name") or "narration"),
+                voice=str(body.get("voice") or ""),
+                rate=body.get("rate"),
+            )
+            return jsonify(result)
+        except ZeroError as exc:
+            return err(exc)
+
+    @app.post("/api/voice/transcribe")
+    def voice_transcribe() -> Any:
+        """Transcribe a data-dir audio file into project captions (local STT)."""
+        body = request.get_json(silent=True) or {}
+        try:
+            data_dir = Path(studio.config.data_dir).resolve()
+            source = Path(str(body.get("path") or "")).resolve()
+            if not str(source).startswith(str(data_dir)):
+                abort(404)
+            subtitles = studio.studios.get("subtitle")
+            result = subtitles.transcribe(
+                str(body.get("project_id") or ""), source,
+                name=str(body.get("name") or "transcript"),
+            )
+            return jsonify(result)
+        except ZeroError as exc:
+            return err(exc)
+
+    @app.get("/api/events")
+    def events() -> Any:
+        since = int(request.args.get("since") or 0)
+        return jsonify({"events": studio.db.events_since(since)})
+
+    @app.get("/api/events/stream")
+    def events_stream() -> Response:
+        since = int(request.args.get("since") or 0)
+
+        def gen():
+            cursor = since
+            deadline = time.time() + 25
+            while time.time() < deadline:
+                batch = studio.db.events_since(cursor, limit=100)
+                for event in batch:
+                    cursor = int(event["id"])
+                    yield f"data: {json.dumps(event, default=str)}\n\n"
+                if not batch:
+                    yield ": keep-alive\n\n"
+                    time.sleep(0.5)
+
+        return Response(gen(), mimetype="text/event-stream")
+
+    # ---------------------------------------------------------------- artifacts
+    @app.get("/artifacts/<path:relpath>")
+    def artifact(relpath: str) -> Any:
+        data_dir = Path(studio.config.data_dir).resolve()
+        target = (data_dir / relpath).resolve()
+        if not str(target).startswith(str(data_dir)):
+            abort(404)
+        if not target.is_file():
+            abort(404)
+        return send_file(target)
+
+    return app
+
+
+def main() -> None:
+    from ..app import ZeroStudio
+
+    studio = ZeroStudio.open()
+    app = create_app(studio)
+    host = str(studio.config.get("host", "127.0.0.1"))
+    port = int(studio.config.get("port", 8420))
+    print(f"{PRODUCT_NAME} dashboard on http://{host}:{port}")
+    print(BRAND_LINE)
+    app.run(host=host, port=port, debug=False, use_reloader=False)
+
+
+if __name__ == "__main__":
+    main()

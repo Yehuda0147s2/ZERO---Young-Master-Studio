@@ -376,6 +376,13 @@ class ZeroStudio:
 
         return PerformanceReport(self).build(repeats=repeats)
 
+    # ------------------------------------------------------------------ release
+    def release_check(self, *, include_performance: bool = False) -> dict[str, Any]:
+        """Release readiness gate (Phase 16). Read-only."""
+        from .release_check import ReleaseCheck
+
+        return ReleaseCheck(self).check(include_performance=include_performance)
+
     # ------------------------------------------------------------------ voice
     def speak(
         self, text: str, out_path: str | Path, *, voice: str = "", rate: int | None = None,

@@ -414,6 +414,22 @@ def create_app(
         except ZeroError as exc:
             return err(exc)
 
+    @app.get("/api/release-check")
+    def release_check() -> Any:
+        """Release readiness gate (Phase 16). Read-only."""
+        raw = (request.args.get("performance") or "").strip().lower()
+        if raw in ("", "0", "false", "no"):
+            include_performance = False
+        elif raw in ("1", "true", "yes"):
+            include_performance = True
+        else:
+            return err(ValidationError("performance must be 0/1, true/false or yes/no"))
+        try:
+            return jsonify(studio.release_check(
+                include_performance=include_performance))
+        except ZeroError as exc:
+            return err(exc)
+
     @app.get("/api/workflows")
     def workflows() -> Any:
         project_id = request.args.get("project_id") or None

@@ -26,7 +26,7 @@ COMMANDS = (
     "doctor", "providers", "studios", "project", "import", "plan", "approve",
     "reject", "cancel", "pause", "resume", "assets", "backup", "backup-db", "db-status",
     "db-verify", "restore-db", "demo", "tutorial", "run", "status", "workflows", "trace",
-    "brief", "shared-timeline", "character-intelligence", "shorts-preflight", "music-plan", "music-analyze", "learning-analyze", "learning-preview", "scene-plan", "architecture-analyze", "provider-registry", "command-center", "perf", "pending", "quality", "speak", "transcribe", "character", "web", "version",
+    "brief", "shared-timeline", "character-intelligence", "shorts-preflight", "music-plan", "music-analyze", "learning-analyze", "learning-preview", "scene-plan", "architecture-analyze", "provider-registry", "command-center", "perf", "release-check", "pending", "quality", "speak", "transcribe", "character", "web", "version",
 )
 PROJECT_KINDS = ("general", "short", "education", "music", "architecture", "character")
 CAPABILITIES = ("text", "structured", "image", "video", "tts", "stt")
@@ -108,6 +108,11 @@ def build_parser() -> argparse.ArgumentParser:
     perf = sub.add_parser(
         "perf", help="Time operator surfaces against performance budgets (informational)")
     perf.add_argument("--repeats", type=_bounded_int("repeats", 1, 10), default=3)
+
+    rel = sub.add_parser(
+        "release-check", help="Release readiness gate: version, SBOM, counts, doctor, DB, CLI, web, CI")
+    rel.add_argument("--performance", action="store_true",
+                     help="also time the Phase 15 performance budgets (informational)")
 
     sub.add_parser("studios", help="List the thirteen studios")
 
@@ -383,6 +388,11 @@ def main(argv: list[str] | None = None) -> int:
             report = studio.performance_report(repeats=args.repeats)
             _print_json(report)
             return 0 if report["within_budgets"] else 1
+
+        if args.command == "release-check":
+            report = studio.release_check(include_performance=args.performance)
+            _print_json(report)
+            return 0 if report["ready_to_release"] else 1
 
         if args.command == "project":
             if args.project_command == "create":

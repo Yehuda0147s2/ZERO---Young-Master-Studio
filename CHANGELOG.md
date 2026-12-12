@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.0.1 — Phase 16: End-to-end testing & release (2026-12-12)
+
+Same branch (`zero-2.0.1-stabilization`). Phases 2–16 complete.
+
+- **Release check** (``zero/release_check.py``): version single-source vs
+  ``pyproject.toml``, CycloneDX SBOM validity/version/components, exactly-13
+  studios/agents, doctor + database health, critical CLI commands and web
+  routes, CI workflow definition; dirty tree / license notes are warnings,
+  Phase 15 performance budgets optional. ``ready_to_release`` verdict.
+- **Surfaces**: ``studio.release_check()``, CLI ``release-check
+  [--performance]`` (exit 1 when a required gate fails),
+  ``GET /api/release-check``.
+- **Tests**: ``tests/test_zero_phase16.py`` — 5 tests. Full suite: 401.
+
 ## 2.0.1 — Phase 15: Performance optimization (2026-12-12)
 
 Same branch (`zero-2.0.1-stabilization`). Renderer output is byte-identical;

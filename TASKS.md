@@ -88,4 +88,8 @@ phase's tests pass; Phases 3–16 stay untouched until Phase 2 is verified.
   (pixel-identical, hash-pinned; smooth path untouched), plus
   `zero/performance.py` timed budgets; studio + CLI `perf` + web surfaces.
   8 regression tests; full suite 396 passing.
-- [ ] **Phase 16 — End-to-end testing & release**
+- [x] **Phase 16 — End-to-end testing & release**: `zero/release_check.py`
+  readiness gate (version/SBOM/13+13/doctor/DB/CLI/web/CI checks, warnings
+  for dirty tree, optional perf budgets); studio + CLI `release-check` +
+  web surfaces. 5 regression tests; full suite 401 passing. Phases 2–16
+  complete.

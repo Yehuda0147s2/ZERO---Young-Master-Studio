@@ -5,7 +5,7 @@ Last updated: 2026-12-12
 
 ## Summary
 
-ZERO 2.0 is **implemented, wired, and tested**: 396/396 tests pass, including
+ZERO 2.0 is **implemented, wired, and tested**: 401/401 tests pass, including
 a full end-to-end pipeline run with the 3D character verified inside the
 exported video, dedicated acceptance tests A–G (educational video, Shorts,
 music, character animation, architecture viz, multi-agent recovery, offline
@@ -257,10 +257,19 @@ container.
   budgets for the operator surfaces plus a renderer micro-benchmark.
   Surfaced via `studio.performance_report()`, CLI `perf`, and
   `GET /api/performance`.
+- **Phase 16 End-to-end testing & release (2026-12-12, same branch)**:
+  `zero/release_check.py` turns release readiness into data — version
+  single-source vs `pyproject.toml`, CycloneDX SBOM validity/version,
+  exactly-13 studios/agents, doctor + database health, critical CLI
+  commands, critical web routes, the CI workflow definition (dirty tree
+  and missing license notes are warnings; Phase 15 performance budgets
+  optional). Surfaced via `studio.release_check()`, CLI `release-check`,
+  and `GET /api/release-check`. Phases 2–16 are now complete; the full
+  suite plus the local CI gate (`tools/run_ci.py`) are the release gate.
 
 ## Tests
 
-- **396 passed, 0 failed** (`unittest discover`): 90 legacy + 306 new.
+- **401 passed, 0 failed** (`unittest discover`): 90 legacy + 311 new.
 - Highlights: approval-gate restart, cycle rejection, retry-then-succeed,
   cancel during work, recovery requeue (no replay of completed work),
   provider offline refusal, overlay→validator PASS/FAIL pair, full short
@@ -320,7 +329,9 @@ container.
   tests in `tests/test_zero_phase14.py` (snapshot shape, project filter,
   attention derivation, status normalization, dashboard card, CLI/web), and
   Phase 15 tests in `tests/test_zero_phase15.py` (fake-clock budget logic,
-  pixel-identical renderer hash pin, report shape, CLI/web surfaces).
+  pixel-identical renderer hash pin, report shape, CLI/web surfaces), and
+  Phase 16 tests in `tests/test_zero_phase16.py` (release gate green on the
+  repo, honest failures on a fake root, CLI/web surfaces).
 
 ## Known bugs / limitations
 
@@ -353,11 +364,16 @@ Development: none beyond unittest (stdlib). No pip installs performed.
 
 ## Next task
 
-1. Browser-verify the dashboard (v2 + voice card) visually with Playwright
-   against a running `studio.py web`, including the approvals inbox and a
-   live workflow detail view.
-2. Optional follow-ups: Phase B neural TTS (Piper) — needs your explicit
-   go-ahead for a one-time binary/voice install (disk is tight); configure a
-   local model (Ollama) to enable model story outlines (probe first —
-   currently down); scripted structure for `kind="education"`;
-   `ZERO_STT_MODEL=base` for better STT accuracy (already cached).
+Phases 2–16 are complete on `zero-2.0.1-stabilization`. Remaining optional
+follow-ups (none required for the 2.0.1 release):
+
+1. Browser-verify the dashboard visually with Playwright against a running
+   `studio.py web`, including the approvals inbox, Command Center card and
+   a live workflow detail view; first push to a remote also trials the
+   GitHub Actions workflow (no remote configured yet).
+2. Phase B neural TTS (Piper) — needs explicit go-ahead for a one-time
+   binary/voice install (disk is tight).
+3. Configure a local model (Ollama) to enable model story outlines
+   (probe first — currently down).
+4. Scripted structure for `kind="education"`; `ZERO_STT_MODEL=base` for
+   better STT accuracy (already cached).

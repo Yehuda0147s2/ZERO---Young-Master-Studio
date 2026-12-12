@@ -131,6 +131,8 @@ class TestCliAllowlists(unittest.TestCase):
             if command == "perf":
                 argv.append("--repeats")
                 argv.append("1")
+            if command == "release-check":
+                pass  # bare invocation is valid
             if command == "speak":
                 argv += ["hi", "--out", "x.wav"]
             if command == "transcribe":

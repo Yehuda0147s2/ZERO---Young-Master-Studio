@@ -371,6 +371,19 @@ def create_app(
     def providers() -> Any:
         return jsonify(studio.provider_status())
 
+    @app.get("/api/providers/registry")
+    def provider_registry() -> Any:
+        """Provider catalogue + routing + gaps (Phase 13). Read-only."""
+        return jsonify(studio.provider_registry())
+
+    @app.get("/api/providers/registry/<capability>")
+    def provider_routing(capability: str) -> Any:
+        """Routing view for one capability (Phase 13)."""
+        try:
+            return jsonify(studio.provider_routing(capability))
+        except ZeroError as exc:
+            return err(exc)
+
     @app.get("/api/workflows")
     def workflows() -> Any:
         project_id = request.args.get("project_id") or None

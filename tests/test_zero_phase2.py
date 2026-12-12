@@ -122,6 +122,9 @@ class TestCliAllowlists(unittest.TestCase):
                 argv.append("12")
             if command == "architecture-analyze":
                 argv.append("prj_x")
+            if command == "provider-registry":
+                argv.append("--capability")
+                argv.append("tts")
             if command == "speak":
                 argv += ["hi", "--out", "x.wav"]
             if command == "transcribe":

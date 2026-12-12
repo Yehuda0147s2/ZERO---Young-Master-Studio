@@ -5,7 +5,7 @@ Last updated: 2026-12-12
 
 ## Summary
 
-ZERO 2.0 is **implemented, wired, and tested**: 375/375 tests pass, including
+ZERO 2.0 is **implemented, wired, and tested**: 382/382 tests pass, including
 a full end-to-end pipeline run with the 3D character verified inside the
 exported video, dedicated acceptance tests A–G (educational video, Shorts,
 music, character animation, architecture viz, multi-agent recovery, offline
@@ -230,10 +230,19 @@ container.
   `studio.architecture_scene()` / `architecture_render_plan()` /
   `architecture_analysis()`, CLI `scene-plan` / `architecture-analyze`, and
   `POST /api/architecture/plan`, `GET /api/projects/<id>/architecture`.
+- **Phase 13 Provider Registry (2026-12-12, same branch)**:
+  `zero/providers/registry.py` adds a read-only catalogue/routing view over
+  `ZeroModelManager` — every registered provider's description, per-capability
+  available/selected/offering, configured defaults, a summary
+  (total/available/offline-only), and honest capability gaps (an
+  offline-only structured route counts as a gap: template planning, never
+  fabricated text). Routing mirrors `select()` exactly. Surfaced via
+  `studio.provider_registry()` / `provider_routing()`, CLI
+  `provider-registry`, and `GET /api/providers/registry[/<capability>]`.
 
 ## Tests
 
-- **375 passed, 0 failed** (`unittest discover`): 90 legacy + 285 new.
+- **382 passed, 0 failed** (`unittest discover`): 90 legacy + 292 new.
 - Highlights: approval-gate restart, cycle rejection, retry-then-succeed,
   cancel during work, recovery requeue (no replay of completed work),
   provider offline refusal, overlay→validator PASS/FAIL pair, full short
@@ -287,7 +296,9 @@ container.
   lesson analysis, no-write preview, CLI/web validation), and Phase 12
   tests in `tests/test_zero_phase12.py` (gallery describe, malformed
   objects/dimensions incl. fallback masking, render-plan math/cost
-  warnings, saved-build audit, CLI/web surfaces).
+  warnings, saved-build audit, CLI/web surfaces), and Phase 13 tests in
+  `tests/test_zero_phase13.py` (stub-manager catalog/gaps/routing,
+  offline-only gap rule, real-catalog shape, CLI/web surfaces).
 
 ## Known bugs / limitations
 

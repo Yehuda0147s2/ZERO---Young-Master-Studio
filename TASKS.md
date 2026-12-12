@@ -73,7 +73,11 @@ phase's tests pass; Phases 3–16 stay untouched until Phase 2 is verified.
   with triangle-drift detection; studio + CLI `scene-plan`/
   `architecture-analyze` + web surfaces. 13 regression tests; full suite
   375 passing.
-- [ ] **Phase 13 — Provider Registry**
+- [x] **Phase 13 — Provider Registry**: `zero/providers/registry.py` read-only
+  catalogue (providers, per-capability routing mirroring `select()`,
+  defaults, summary) + honest capability gaps incl. the offline-only rule;
+  studio + CLI `provider-registry` + web surfaces. 7 regression tests;
+  full suite 382 passing.
 - [ ] **Phase 14 — Command Center integration**
 - [ ] **Phase 15 — Performance optimization**
 - [ ] **Phase 16 — End-to-end testing & release**

@@ -26,7 +26,7 @@ COMMANDS = (
     "doctor", "providers", "studios", "project", "import", "plan", "approve",
     "reject", "cancel", "pause", "resume", "assets", "backup", "backup-db", "db-status",
     "db-verify", "restore-db", "demo", "tutorial", "run", "status", "workflows", "trace",
-    "brief", "shared-timeline", "character-intelligence", "shorts-preflight", "music-plan", "music-analyze", "learning-analyze", "learning-preview", "scene-plan", "architecture-analyze", "pending", "quality", "speak", "transcribe", "character", "web", "version",
+    "brief", "shared-timeline", "character-intelligence", "shorts-preflight", "music-plan", "music-analyze", "learning-analyze", "learning-preview", "scene-plan", "architecture-analyze", "provider-registry", "pending", "quality", "speak", "transcribe", "character", "web", "version",
 )
 PROJECT_KINDS = ("general", "short", "education", "music", "architecture", "character")
 CAPABILITIES = ("text", "structured", "image", "video", "tts", "stt")
@@ -92,6 +92,12 @@ def build_parser() -> argparse.ArgumentParser:
     prov = sub.add_parser("providers", help="List model providers and availability")
     prov.add_argument("--capability", default="", choices=CAPABILITIES,
                       help="Filter by capability (text, structured, image, video, tts, stt)")
+
+    preg = sub.add_parser(
+        "provider-registry",
+        help="Provider catalogue + routing + capability gaps (read-only)")
+    preg.add_argument("--capability", default="", choices=CAPABILITIES,
+                      help="show routing for one capability instead of the full catalogue")
 
     sub.add_parser("studios", help="List the thirteen studios")
 
@@ -349,6 +355,13 @@ def main(argv: list[str] | None = None) -> int:
                 _print_json(studio.providers.status_for(args.capability))
             else:
                 _print_json(studio.provider_status())
+            return 0
+
+        if args.command == "provider-registry":
+            if args.capability:
+                _print_json(studio.provider_routing(args.capability))
+            else:
+                _print_json(studio.provider_registry())
             return 0
 
         if args.command == "project":

@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.0.1 — Phase 13: Provider Registry (2026-12-12)
+
+Same branch (`zero-2.0.1-stabilization`). Read-only; registration and
+configuration are unchanged.
+
+- **Provider registry** (``zero/providers/registry.py``): catalogue of every
+  registered provider (description, availability), per-capability
+  available/selected/offering routing mirroring ``select()``, configured
+  defaults, summary counts, and honest capability gaps — an offline-only
+  structured route is a gap (deterministic template planning, never
+  fabricated text); missing TTS/STT/image/video providers are reported with
+  what ZERO does instead.
+- **Surfaces**: ``studio.provider_registry()`` / ``provider_routing()``,
+  CLI ``provider-registry [--capability X]``,
+  ``GET /api/providers/registry[/<capability>]``.
+- **Tests**: ``tests/test_zero_phase13.py`` — 7 tests. Full suite: 382.
+
 ## 2.0.1 — Phase 12: 3D & Architecture Studio (2026-12-12)
 
 Same branch (`zero-2.0.1-stabilization`). Read-only planning; rendering

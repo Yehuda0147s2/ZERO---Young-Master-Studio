@@ -349,6 +349,18 @@ class ZeroStudio:
     def provider_status(self) -> dict[str, Any]:
         return self.providers.health()
 
+    def provider_registry(self) -> dict[str, Any]:
+        """Full provider catalogue/routing/gaps view (Phase 13). Read-only."""
+        from .providers.registry import ProviderRegistry
+
+        return ProviderRegistry(self.providers).catalog()
+
+    def provider_routing(self, capability: str) -> dict[str, Any]:
+        """What ``select()`` would route a capability to right now."""
+        from .providers.registry import ProviderRegistry
+
+        return ProviderRegistry(self.providers).routing(capability)
+
     # ------------------------------------------------------------------ voice
     def speak(
         self, text: str, out_path: str | Path, *, voice: str = "", rate: int | None = None,

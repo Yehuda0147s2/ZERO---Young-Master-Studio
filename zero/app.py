@@ -185,6 +185,39 @@ class ZeroStudio:
         """Agent communication graph for a workflow (declared vs observed)."""
         return self.engine.trace(workflow_id)
 
+    # ------------------------------------------------------- production director
+    def production_brief(
+        self,
+        project_id: str,
+        request: str,
+        *,
+        kind: str = "short",
+        options: dict[str, Any] | None = None,
+        use_model: bool = False,
+    ) -> dict[str, Any]:
+        """Pre-production brief for a goal (Phase 6 Production Director)."""
+        from .director import ProductionDirector
+
+        return ProductionDirector(self).brief(
+            project_id, request, kind=kind, options=options, use_model=use_model)
+
+    def save_production_brief(
+        self,
+        project_id: str,
+        request: str,
+        *,
+        kind: str = "short",
+        options: dict[str, Any] | None = None,
+        use_model: bool = False,
+    ) -> dict[str, Any]:
+        """Build a production brief and save it as ``production.json``."""
+        from .director import ProductionDirector
+
+        director = ProductionDirector(self)
+        brief = director.brief(
+            project_id, request, kind=kind, options=options, use_model=use_model)
+        return {"brief": brief, "path": director.save_brief(project_id, brief)}
+
     def workflows(self, project_id: str | None = None, limit: int = 50) -> list[dict[str, Any]]:
         return [w.to_dict() for w in self.engine.list(project_id, limit)]
 

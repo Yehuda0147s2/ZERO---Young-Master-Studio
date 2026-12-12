@@ -1,5 +1,34 @@
 # Changelog
 
+## 2.0.1 — Phase 6: Production Director (2026-12-12)
+
+Same branch (`zero-2.0.1-stabilization`). Additive pre-production layer; no
+engine, planner, agent, or studio behaviour changes, and nothing executes
+from a brief.
+
+- **Production briefs** (`zero/director.py`): `ProductionDirector.brief()`
+  calls the same deterministic planner used by `submit()`, then annotates
+  each task as a production phase with agent → studio mapping, direct
+  dependencies, human-approval gates, and Phase 5 declared
+  `expected_outputs`.
+- **Readiness checks**: FFmpeg presence (required for render plans), model
+  planner availability (warning-only — deterministic templates remain valid
+  offline), TTS availability when narration/script options are present
+  (required), project video-asset presence for timeline/video plans
+  (warning), and data-drive disk headroom.
+- **Script summary**: structured Hook→Lock-in→Body→Rehook→Closing→CTA
+  scripts are summarised by role and estimated duration (invalid scripts
+  report `valid: false` with the validation error rather than hiding it).
+- **Verdict + persistence**: `contract_problems`, `blockers`, and
+  `can_produce` make unwired custom plans fail visibly before execution;
+  `save_brief()` persists the brief as allowlisted `production.json`
+  (`PROJECT_DOCUMENTS` count 11).
+- **Surfaces**: `ZeroStudio.production_brief()` /
+  `save_production_brief()`, CLI `brief` (exit 1 when `can_produce` is
+  false), `POST /api/production/brief` (200 read-only, 201 when saved,
+  Phase 2-style JSON validation).
+- **Tests**: `tests/test_zero_phase6.py` — 12 tests. Full suite: 309.
+
 ## 2.0.1 — Phase 5: Agent orchestration & communication (2026-12-12)
 
 Same branch (`zero-2.0.1-stabilization`). No agent behaviour changes —

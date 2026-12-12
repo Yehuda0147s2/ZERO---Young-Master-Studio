@@ -34,7 +34,13 @@ phase's tests pass; Phases 3–16 stay untouched until Phase 2 is verified.
   workflow creation for known agents (opt-in for unknown), `agent.handoff`
   events (output keys only) per completion, and trace surfaces (engine,
   studio, CLI `trace`, web). 22 regression tests; full suite 297 passing.
-- [ ] **Phase 6 — Production Director**
+- [x] **Phase 6 — Production Director**: advisory `zero/director.py` briefs
+  over the existing planner/contracts/providers/assets — phases with
+  studio/approval/expected-output annotations, readiness checks
+  (FFmpeg/models/TTS/assets/disk), script structure summary, contract
+  blockers and `can_produce` verdict, optional `production.json` save;
+  studio + CLI `brief` + web surfaces. 12 regression tests; full suite
+  309 passing.
 - [ ] **Phase 7 — Shared production timeline**
 - [ ] **Phase 8 — Young Master character intelligence**
 - [ ] **Phase 9 — Video & Shorts pipeline**

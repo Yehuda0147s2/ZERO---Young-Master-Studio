@@ -26,7 +26,7 @@ COMMANDS = (
     "doctor", "providers", "studios", "project", "import", "plan", "approve",
     "reject", "cancel", "pause", "resume", "assets", "backup", "backup-db", "db-status",
     "db-verify", "restore-db", "demo", "tutorial", "run", "status", "workflows", "trace",
-    "pending", "quality", "speak", "transcribe", "character", "web", "version",
+    "brief", "pending", "quality", "speak", "transcribe", "character", "web", "version",
 )
 PROJECT_KINDS = ("general", "short", "education", "music", "architecture", "character")
 CAPABILITIES = ("text", "structured", "image", "video", "tts", "stt")
@@ -180,6 +180,18 @@ def build_parser() -> argparse.ArgumentParser:
     trace = sub.add_parser(
         "trace", help="Show the agent orchestration trace (communication graph) of a workflow")
     trace.add_argument("workflow_id")
+
+    brief_cmd = sub.add_parser(
+        "brief", help="Production Director brief: phases, readiness and blockers for a goal")
+    brief_cmd.add_argument("request")
+    brief_cmd.add_argument("--project", required=True)
+    brief_cmd.add_argument(
+        "--kind", default="short",
+        choices=["short", "education", "music", "architecture", "character", "custom"])
+    brief_cmd.add_argument("--options", default="", help="JSON options object")
+    brief_cmd.add_argument("--use-model", action="store_true")
+    brief_cmd.add_argument("--save", action="store_true",
+                           help="also save the brief as production.json in the project")
 
     sub.add_parser("pending", help="List tasks awaiting approval (approvals inbox)")
 
@@ -396,6 +408,20 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "trace":
             _print_json(studio.orchestration_trace(args.workflow_id))
             return 0
+
+        if args.command == "brief":
+            options = _options(args.options)
+            if args.save:
+                data = studio.save_production_brief(
+                    args.project, args.request, kind=args.kind,
+                    options=options, use_model=args.use_model)
+                _print_json(data)
+                return 0 if data["brief"]["can_produce"] else 1
+            brief = studio.production_brief(
+                args.project, args.request, kind=args.kind,
+                options=options, use_model=args.use_model)
+            _print_json(brief)
+            return 0 if brief["can_produce"] else 1
 
         if args.command == "pending":
             _print_json(studio.pending_approvals())

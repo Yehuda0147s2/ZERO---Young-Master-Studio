@@ -418,6 +418,43 @@ def create_app(
         except ZeroError as exc:
             return err(exc)
 
+    @app.post("/api/production/brief")
+    def production_brief() -> Any:
+        """Production Director brief (Phase 6): phases + readiness + verdict.
+
+        Read-only unless ``save`` is true, which also persists the brief as
+        the project's ``production.json`` (201 in that case, else 200).
+        """
+        data = request.get_json(silent=True) or {}
+        project_id = data.get("project_id")
+        request_text = data.get("request")
+        kind = data.get("kind", "short")
+        options = data.get("options") or {}
+        use_model = data.get("use_model", False)
+        if not isinstance(project_id, str) or not project_id:
+            return err(ValidationError("project_id is required"))
+        if not isinstance(request_text, str) or not request_text.strip():
+            return err(ValidationError("request is required"))
+        if len(request_text) > 4000:
+            return err(ValidationError("request must be at most 4000 characters"))
+        if kind not in PLAN_KINDS:
+            return err(ValidationError(f"kind must be one of {list(PLAN_KINDS)}"))
+        if not isinstance(options, dict):
+            return err(ValidationError("options must be an object"))
+        if not isinstance(use_model, bool):
+            return err(ValidationError("use_model must be a boolean"))
+        try:
+            if data.get("save"):
+                saved = studio.save_production_brief(
+                    project_id, request_text, kind=kind,
+                    options=options, use_model=use_model)
+                return jsonify(saved), 201
+            return jsonify(studio.production_brief(
+                project_id, request_text, kind=kind,
+                options=options, use_model=use_model))
+        except ZeroError as exc:
+            return err(exc)
+
     @app.post("/api/workflows/<workflow_id>/<action>")
     def workflow_action(workflow_id: str, action: str) -> Any:
         engine = studio.engine

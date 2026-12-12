@@ -100,6 +100,8 @@ class TestCliAllowlists(unittest.TestCase):
                 argv.append("backup.db")
             if command == "trace":
                 argv.append("wfl_x")
+            if command == "brief":
+                argv += ["a request", "--project", "prj_x"]
             if command == "speak":
                 argv += ["hi", "--out", "x.wav"]
             if command == "transcribe":

@@ -5,7 +5,7 @@ Last updated: 2026-12-12
 
 ## Summary
 
-ZERO 2.0 is **implemented, wired, and tested**: 297/297 tests pass, including
+ZERO 2.0 is **implemented, wired, and tested**: 309/309 tests pass, including
 a full end-to-end pipeline run with the 3D character verified inside the
 exported video, dedicated acceptance tests A–G (educational video, Shorts,
 music, character animation, architecture viz, multi-agent recovery, offline
@@ -163,10 +163,21 @@ container.
   Environment note: drive C: reached 0 bytes free from sibling-project
   renders under `TOOLS/output/`; the user approved deleting
   `rea-video-gta6-cheats` (4.1 GB) to unblock testing — ZERO data untouched.
+- **Phase 6 Production Director (2026-12-12, same branch)**: additive
+  pre-production layer (`zero/director.py`) over the deterministic planner,
+  Phase 5 contracts, provider manager and asset registry. A brief reports
+  plan phases (agent→studio, dependencies, approval gates, declared
+  `expected_outputs`), readiness checks (FFmpeg, model planner, TTS when
+  narrated, project video assets, disk headroom), structured-script
+  structure/durations, contract problems and a `can_produce` verdict without
+  executing anything. Briefs can be saved as the allowlisted project
+  document `production.json`. Surfaced via `ProductionDirector`,
+  `ZeroStudio.production_brief()` / `save_production_brief()`, CLI `brief`,
+  and `POST /api/production/brief`.
 
 ## Tests
 
-- **297 passed, 0 failed** (`unittest discover`): 90 legacy + 207 new.
+- **309 passed, 0 failed** (`unittest discover`): 90 legacy + 219 new.
 - Highlights: approval-gate restart, cycle rejection, retry-then-succeed,
   cancel during work, recovery requeue (no replay of completed work),
   provider offline refusal, overlay→validator PASS/FAIL pair, full short
@@ -199,7 +210,10 @@ container.
   `tests/test_zero_phase5.py` (contract registry covers exactly the 13
   specialists, synthetic wiring/any-of/params-escape/producer-mismatch
   cases, all planner kinds validate clean, create-time rejection, handoff
-  keys-not-values, engine/studio/CLI/web trace surfaces).
+  keys-not-values, engine/studio/CLI/web trace surfaces), and Phase 6 tests
+  in `tests/test_zero_phase6.py` (brief phase/studio/output/approval shape,
+  readiness checks, script summary, custom-plan contract blockers,
+  `production.json` save round-trip, CLI exit codes, web validation).
 
 ## Known bugs / limitations
 

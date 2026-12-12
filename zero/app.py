@@ -256,6 +256,21 @@ class ZeroStudio:
         return {"timeline": snapshot,
                 "path": timeline.save(project_id, snapshot)}
 
+    # ------------------------------------------------------- character intelligence
+    def character_intelligence(
+        self,
+        project_id: str | None = None,
+        *,
+        roles: list[Any] | None = None,
+        width: int = 1080,
+        height: int = 1920,
+    ) -> dict[str, Any]:
+        """Young Master analysis: palette/motion/placement/pose plan (Phase 8)."""
+        from .character_intelligence import CharacterIntelligence
+
+        return CharacterIntelligence(self).analyze(
+            project_id, roles=roles, width=width, height=height)
+
     def workflows(self, project_id: str | None = None, limit: int = 50) -> list[dict[str, Any]]:
         return [w.to_dict() for w in self.engine.list(project_id, limit)]
 

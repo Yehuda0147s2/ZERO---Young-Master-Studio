@@ -493,6 +493,34 @@ def create_app(
         except ZeroError as exc:
             return err(exc)
 
+    @app.get("/api/projects/<project_id>/character-intelligence")
+    def character_intelligence(project_id: str) -> Any:
+        """Young Master analysis (Phase 8): palette/motion/placement/poses.
+
+        Query: ``roles`` (comma-separated), ``width``, ``height``.
+        """
+        def _int_arg(name: str, default: int) -> int | None:
+            raw = request.args.get(name)
+            if raw is None:
+                return default
+            try:
+                value = int(raw)
+            except ValueError:
+                return None
+            return value if 64 <= value <= 7680 else None
+
+        width = _int_arg("width", 1080)
+        height = _int_arg("height", 1920)
+        if width is None or height is None:
+            return err(ValidationError("width/height must be integers in [64, 7680]"))
+        roles = [r.strip() for r in
+                 (request.args.get("roles") or "").split(",") if r.strip()]
+        try:
+            return jsonify(studio.character_intelligence(
+                project_id, roles=roles, width=width, height=height))
+        except ZeroError as exc:
+            return err(exc)
+
     @app.post("/api/workflows/<workflow_id>/<action>")
     def workflow_action(workflow_id: str, action: str) -> Any:
         engine = studio.engine

@@ -47,7 +47,11 @@ phase's tests pass; Phases 3–16 stay untouched until Phase 2 is verified.
   with mismatch rejection and optional `production_timeline.json` save;
   studio + CLI `shared-timeline` + web surfaces. 11 regression tests; full
   suite 320 passing.
-- [ ] **Phase 8 — Young Master character intelligence**
+- [x] **Phase 8 — Young Master character intelligence**: read-only
+  `zero/character_intelligence.py` analysis (palette/triangles/quality
+  preset, motion classes, placement fit + caption safety, per-role pose
+  plan, suggestions/`ready`); studio + CLI + web surfaces. 13 regression
+  tests; full suite 333 passing.
 - [ ] **Phase 9 — Video & Shorts pipeline**
 - [ ] **Phase 10 — Music Studio**
 - [ ] **Phase 11 — Learning Intelligence**

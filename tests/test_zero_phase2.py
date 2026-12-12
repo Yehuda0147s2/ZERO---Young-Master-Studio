@@ -104,6 +104,9 @@ class TestCliAllowlists(unittest.TestCase):
                 argv += ["a request", "--project", "prj_x"]
             if command == "shared-timeline":
                 argv.append("prj_x")
+            if command == "character-intelligence":
+                argv.append("--project")
+                argv.append("prj_x")
             if command == "speak":
                 argv += ["hi", "--out", "x.wav"]
             if command == "transcribe":

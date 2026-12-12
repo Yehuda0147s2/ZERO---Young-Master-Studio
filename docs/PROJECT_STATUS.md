@@ -5,7 +5,7 @@ Last updated: 2026-12-12
 
 ## Summary
 
-ZERO 2.0 is **implemented, wired, and tested**: 320/320 tests pass, including
+ZERO 2.0 is **implemented, wired, and tested**: 333/333 tests pass, including
 a full end-to-end pipeline run with the 3D character verified inside the
 exported video, dedicated acceptance tests A–G (educational video, Shorts,
 music, character animation, architecture viz, multi-agent recovery, offline
@@ -184,10 +184,19 @@ container.
   (count 12). Surfaced via `studio.shared_timeline()` /
   `save_shared_timeline()`, CLI `shared-timeline`, and
   `GET|POST /api/projects/<id>/shared-timeline`.
+- **Phase 8 Young Master character intelligence (2026-12-12, same branch)**:
+  `zero/character_intelligence.py` analyses the current spec read-only —
+  palette/colours, triangle count, quality-preset match (draft/final/custom),
+  stride/bob motion classes, default composite region fit + caption-band
+  safety for a target frame, camera defaults, and a deterministic pose plan
+  per script role — with suggestions and a `ready` verdict. Rendering and
+  exported-presence proof stay with Character Studio/compositor. Surfaced
+  via `studio.character_intelligence()`, CLI `character-intelligence`, and
+  `GET /api/projects/<id>/character-intelligence`.
 
 ## Tests
 
-- **320 passed, 0 failed** (`unittest discover`): 90 legacy + 230 new.
+- **333 passed, 0 failed** (`unittest discover`): 90 legacy + 243 new.
 - Highlights: approval-gate restart, cycle rejection, retry-then-succeed,
   cancel during work, recovery requeue (no replay of completed work),
   provider offline refusal, overlay→validator PASS/FAIL pair, full short
@@ -226,7 +235,10 @@ container.
   `production.json` save round-trip, CLI exit codes, web validation), and
   Phase 7 tests in `tests/test_zero_phase7.py` (empty/request/saved-brief
   snapshot composition, workflow-state overlay, project-mismatch rejection,
-  allowlist, save round-trip, CLI/web surfaces).
+  allowlist, save round-trip, CLI/web surfaces), and Phase 8 tests in
+  `tests/test_zero_phase8.py` (preset detection draft/final/custom, default
+  and project-defined spec analysis, motion classes, pose plans, placement
+  problems on small frames, CLI/web surfaces).
 
 ## Known bugs / limitations
 

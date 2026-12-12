@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.0.1 — Phase 8: Young Master character intelligence (2026-12-12)
+
+Same branch (`zero-2.0.1-stabilization`). Read-only analysis; no rendering,
+spec mutation, or presence-claim changes (the compositor validator remains
+the only proof).
+
+- **Character intelligence** (`zero/character_intelligence.py`): palette and
+  colour map, triangle count, quality-preset match (draft/final/custom),
+  stride/bob motion classes (static/gentle/standard/energetic etc.),
+  default composite region fit and caption-band safety for any target
+  frame, camera defaults, deterministic per-role pose plan
+  (hook/lock-in/body/rehook/closing/cta), suggestions, `problems`, `ready`.
+- **Surfaces**: `studio.character_intelligence()`, CLI
+  `character-intelligence` (exit 1 when placement problems exist),
+  `GET /api/projects/<id>/character-intelligence`.
+- **Tests**: `tests/test_zero_phase8.py` — 13 tests. Full suite: 333.
+
 ## 2.0.1 — Phase 7: Shared production timeline (2026-12-12)
 
 Same branch (`zero-2.0.1-stabilization`). Additive read model; the edit

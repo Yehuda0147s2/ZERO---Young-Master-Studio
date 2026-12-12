@@ -5,7 +5,7 @@ Last updated: 2026-12-12
 
 ## Summary
 
-ZERO 2.0 is **implemented, wired, and tested**: 406/406 tests pass, including
+ZERO 2.0 is **implemented, wired, and tested**: 407/407 tests pass, including
 a full end-to-end pipeline run with the 3D character verified inside the
 exported video, dedicated acceptance tests A–G (educational video, Shorts,
 music, character animation, architecture viz, multi-agent recovery, offline
@@ -278,7 +278,7 @@ container.
 
 ## Tests
 
-- **406 passed, 0 failed** (`unittest discover`): 90 legacy + 316 new.
+- **407 passed, 0 failed** (`unittest discover`): 90 legacy + 317 new.
 - Highlights: approval-gate restart, cycle rejection, retry-then-succeed,
   cancel during work, recovery requeue (no replay of completed work),
   provider offline refusal, overlay→validator PASS/FAIL pair, full short

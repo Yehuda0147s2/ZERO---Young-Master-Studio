@@ -17,7 +17,10 @@ Same branch (`zero-2.0.1-stabilization`).
   surfaces, asset mimetypes, no inline handlers/styles in HTML or JS,
   token meta escaping round-trip). Phase 2/14/voice dashboard assertions
   updated to the external-asset layout. Full suite: 406. Dashboard also
-  verified live in a browser (zero console errors).
+  verified live in a browser (zero console errors). Same-day follow-up:
+  ``.env.example`` rewritten to match the env vars the code actually reads
+  (dead ``ZERO_OLLAMA_*``/``ZERO_LLAMA_URL`` names removed; data-dir, voice
+  and web-security vars documented) with a scan-based drift test. Suite: 407.
 
 ## 2.0.1 — Phase 16: End-to-end testing & release (2026-12-12)
 

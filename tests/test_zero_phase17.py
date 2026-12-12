@@ -8,6 +8,7 @@ including JS-generated markup (inline style attributes in templates).
 from __future__ import annotations
 
 import os
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -77,6 +78,20 @@ class TestDashboardCspHardening(unittest.TestCase):
         page = client.get("/").get_data(as_text=True)
         self.assertIn('content="t&quot;&lt;x&gt;&amp;"', page)
         self.assertNotIn('content="t"<x>"', page)
+
+    def test_env_example_covers_code(self):
+        # Every ZERO_* env var read anywhere in zero/ must be documented in
+        # .env.example (guards against the old dead-name drift).
+        root = Path(__file__).resolve().parents[1]
+        example = (root / ".env.example").read_text(encoding="utf-8")
+        names: set[str] = set()
+        read_re = r'(?:environ\.get\(|getenv\(|_env\()\s*"(ZERO_[A-Z0-9_]+)"'
+        for py in (root / "zero").rglob("*.py"):
+            names.update(re.findall(read_re,
+                                     py.read_text(encoding="utf-8")))
+        self.assertTrue(names, "expected ZERO_* env reads in zero/")
+        missing = sorted(n for n in names if n not in example)
+        self.assertEqual(missing, [], f"undocumented env vars: {missing}")
 
     def test_dynamic_progress_uses_class_not_inline_style(self):
         self.assertIn("bar-fill", DASHBOARD_JS)

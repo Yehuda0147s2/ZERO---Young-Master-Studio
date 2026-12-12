@@ -5,7 +5,7 @@ Last updated: 2026-12-12
 
 ## Summary
 
-ZERO 2.0 is **implemented, wired, and tested**: 382/382 tests pass, including
+ZERO 2.0 is **implemented, wired, and tested**: 388/388 tests pass, including
 a full end-to-end pipeline run with the 3D character verified inside the
 exported video, dedicated acceptance tests A–G (educational video, Shorts,
 music, character animation, architecture viz, multi-agent recovery, offline
@@ -239,10 +239,20 @@ container.
   fabricated text). Routing mirrors `select()` exactly. Surfaced via
   `studio.provider_registry()` / `provider_routing()`, CLI
   `provider-registry`, and `GET /api/providers/registry[/<capability>]`.
+- **Phase 14 Command Center integration (2026-12-12, same branch)**:
+  `zero/command_center.py` joins the operator surfaces into one read-only
+  snapshot — doctor readiness + required failures, database health,
+  projects, recent workflows with normalized status counts, the approvals
+  inbox, Phase 13 provider summary/gaps, studio availability, and recent
+  events — plus derived `attention` items (pending approvals, failed
+  checks/workflows, DB health, provider gaps). Surfaced via
+  `studio.command_center()`, CLI `command-center`, `GET /api/command-center`,
+  and a dashboard Command Center card. Approvals still happen only through
+  the existing task endpoints.
 
 ## Tests
 
-- **382 passed, 0 failed** (`unittest discover`): 90 legacy + 292 new.
+- **388 passed, 0 failed** (`unittest discover`): 90 legacy + 298 new.
 - Highlights: approval-gate restart, cycle rejection, retry-then-succeed,
   cancel during work, recovery requeue (no replay of completed work),
   provider offline refusal, overlay→validator PASS/FAIL pair, full short
@@ -298,7 +308,9 @@ container.
   objects/dimensions incl. fallback masking, render-plan math/cost
   warnings, saved-build audit, CLI/web surfaces), and Phase 13 tests in
   `tests/test_zero_phase13.py` (stub-manager catalog/gaps/routing,
-  offline-only gap rule, real-catalog shape, CLI/web surfaces).
+  offline-only gap rule, real-catalog shape, CLI/web surfaces), and Phase 14
+  tests in `tests/test_zero_phase14.py` (snapshot shape, project filter,
+  attention derivation, status normalization, dashboard card, CLI/web).
 
 ## Known bugs / limitations
 

@@ -78,6 +78,10 @@ phase's tests pass; Phases 3–16 stay untouched until Phase 2 is verified.
   defaults, summary) + honest capability gaps incl. the offline-only rule;
   studio + CLI `provider-registry` + web surfaces. 7 regression tests;
   full suite 382 passing.
-- [ ] **Phase 14 — Command Center integration**
+- [x] **Phase 14 — Command Center integration**: `zero/command_center.py`
+  unified read-only snapshot (doctor/DB/projects/workflows/approvals/
+  providers/studios/events + derived attention), studio + CLI
+  `command-center` + web endpoint + dashboard card. 6 regression tests;
+  full suite 388 passing.
 - [ ] **Phase 15 — Performance optimization**
 - [ ] **Phase 16 — End-to-end testing & release**

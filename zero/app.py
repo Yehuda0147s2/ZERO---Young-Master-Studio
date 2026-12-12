@@ -361,6 +361,14 @@ class ZeroStudio:
 
         return ProviderRegistry(self.providers).routing(capability)
 
+    # ------------------------------------------------------------------ command center
+    def command_center(self, *, limit: int = 20,
+                       project_id: str | None = None) -> dict[str, Any]:
+        """Unified operator snapshot (Phase 14). Read-only."""
+        from .command_center import CommandCenter
+
+        return CommandCenter(self).snapshot(limit=limit, project_id=project_id)
+
     # ------------------------------------------------------------------ voice
     def speak(
         self, text: str, out_path: str | Path, *, voice: str = "", rate: int | None = None,

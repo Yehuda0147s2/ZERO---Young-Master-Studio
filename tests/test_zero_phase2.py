@@ -125,6 +125,9 @@ class TestCliAllowlists(unittest.TestCase):
             if command == "provider-registry":
                 argv.append("--capability")
                 argv.append("tts")
+            if command == "command-center":
+                argv.append("--limit")
+                argv.append("5")
             if command == "speak":
                 argv += ["hi", "--out", "x.wav"]
             if command == "transcribe":

@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.0.1 — Phase 14: Command Center integration (2026-12-12)
+
+Same branch (`zero-2.0.1-stabilization`). Read-only aggregation; approvals
+still go through the existing task endpoints.
+
+- **Command Center snapshot** (``zero/command_center.py``): doctor readiness
+  and required failures, database health, project summaries, recent
+  workflows with normalized status counts, approvals inbox, Phase 13
+  provider summary/gaps, studio availability, recent events, and derived
+  ``attention`` items for anything needing a human.
+- **Surfaces**: ``studio.command_center()``, CLI ``command-center
+  [--limit N] [--project ID]``, ``GET /api/command-center``, and a dashboard
+  Command Center card (ready/degraded pill, counts, attention list).
+- **Tests**: ``tests/test_zero_phase14.py`` — 6 tests. Full suite: 388.
+
 ## 2.0.1 — Phase 13: Provider Registry (2026-12-12)
 
 Same branch (`zero-2.0.1-stabilization`). Read-only; registration and

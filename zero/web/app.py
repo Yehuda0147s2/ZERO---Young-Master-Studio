@@ -114,7 +114,9 @@ DASHBOARD_HTML = """<!doctype html>
  <section class="card"><h2>Providers</h2><pre id="providers">loading…</pre></section>
  <section class="card"><h2>Doctor</h2><pre id="doctor">loading…</pre>
   <div style="margin-top:10px"><button class="secondary" onclick="loadDoctor()">Re-check</button></div></section>
- <section class="card full"><h2>Event log</h2><pre id="events">connecting…</pre></section>
+ <section class="card"><h2>Command Center</h2><div id="command-center">loading…</div>
+   <div style="margin-top:10px"><button class="secondary" onclick="loadCommandCenter()">Refresh snapshot</button></div></section>
+  <section class="card full"><h2>Event log</h2><pre id="events">connecting…</pre></section>
 </main>
 <script>
 let eventSource=null;
@@ -133,10 +135,11 @@ async function decide(taskId,action){const note=prompt((action==='approve'?'Appr
 async function speakVoice(){const out=document.getElementById('voice-out');out.classList.remove('hidden');out.textContent='speaking…';const d=await j('/api/voice/speak',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({project_id:document.getElementById('wf-project').value,text:document.getElementById('voice-text').value})});out.textContent=JSON.stringify(d,null,2);}\nasync function transcribeVoice(){const out=document.getElementById('voice-out');out.classList.remove('hidden');out.textContent='transcribing locally…';const d=await j('/api/voice/transcribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({project_id:document.getElementById('wf-project').value,path:document.getElementById('voice-audio').value})});out.textContent=JSON.stringify(d,null,2);}\nasync function loadStudios(){const d=await j('/api/studios');const list=d.studios||d;document.getElementById('studios').innerHTML=list.map(s=>'<div class="row"><div>'+esc(s.title)+' <small class="muted">'+esc(s.id)+'</small><div class="muted">tools: '+esc((s.tools||[]).join(', '))+'</div></div>'+pill(s.available===false?'unavailable':(s.status||'ready'))+'</div>').join('');}
 async function loadProviders(){const d=await j('/api/providers');document.getElementById('providers').textContent=JSON.stringify(d,null,2);}
 async function loadDoctor(){const d=await j('/api/doctor');document.getElementById('doctor').textContent=JSON.stringify(d.checks||d,null,2);loadHealth();}
+async function loadCommandCenter(){const d=await j('/api/command-center?limit=20');const box=document.getElementById('command-center');if(d.error){box.innerHTML='<span class="muted">'+esc(d.error)+'</span>';return;}const attn=(d.attention||[]).map(a=>'<div class="row"><span>'+esc(a)+'</span></div>').join('');box.innerHTML='<div class="row"><span>Ready</span>'+pill(d.ready?'ready':'degraded')+'</div><div class="row"><span>Projects / workflows</span><b>'+esc((d.projects||{}).total||0)+' / '+esc(Object.keys((d.workflows||{}).status_counts||{}).length)+'</b></div><div class="row"><span>Pending approvals</span><b>'+esc(((d.pending_approvals||[]).length)||0)+'</b></div>'+(attn||'<div class="muted">Nothing needs attention.</div>');}
 function pushEvent(ev){const box=document.getElementById('events');const line='['+ev.ts+'] '+ev.kind+' '+(ev.workflow_id||'')+' '+(ev.task_id||'')+' '+JSON.stringify(ev.payload||{});box.textContent=(line+'\\n'+box.textContent).split('\\n').slice(0,120).join('\\n');}
 function connectEvents(){try{if(eventSource)eventSource.close();}catch(e){}eventSource=new EventSource('/api/events/stream'+(TOKEN?'?token='+encodeURIComponent(TOKEN):''));const dot=document.getElementById('live-dot');const txt=document.getElementById('live-text');eventSource.onopen=()=>{dot.classList.remove('off');txt.textContent='live updates connected';};eventSource.onmessage=(m)=>{try{const ev=JSON.parse(m.data);pushEvent(ev);if(['workflow.created','workflow.finished','task.completed','task.failed','task.awaiting_approval','task.approved','task.rejected'].includes(ev.kind)){loadWorkflows();loadApprovals();}}catch(e){}};eventSource.onerror=()=>{dot.classList.add('off');txt.textContent='live updates reconnecting…';setTimeout(connectEvents,3000);};}
 document.addEventListener('click',e=>{const t=e.target;if(!t||typeof t.closest!=='function')return;const a=t.closest('[data-wf]');if(a){e.preventDefault();showWorkflow(a.getAttribute('data-wf'));return;}const b=t.closest('[data-task]');if(b){decide(b.getAttribute('data-task'),b.getAttribute('data-act'));}});
-loadHealth();loadProjects();loadWorkflows();loadApprovals();loadStudios();loadProviders();loadDoctor();connectEvents();
+loadHealth();loadProjects();loadWorkflows();loadApprovals();loadStudios();loadProviders();loadDoctor();loadCommandCenter();connectEvents();
 </script></body></html>"""
 
 
@@ -381,6 +384,20 @@ def create_app(
         """Routing view for one capability (Phase 13)."""
         try:
             return jsonify(studio.provider_routing(capability))
+        except ZeroError as exc:
+            return err(exc)
+
+    @app.get("/api/command-center")
+    def command_center() -> Any:
+        """Unified operator snapshot (Phase 14). Read-only."""
+        raw_limit = request.args.get("limit") or "20"
+        try:
+            limit = int(raw_limit)
+        except (TypeError, ValueError):
+            return err(ValidationError("limit must be an integer"))
+        project_id = request.args.get("project_id") or None
+        try:
+            return jsonify(studio.command_center(limit=limit, project_id=project_id))
         except ZeroError as exc:
             return err(exc)
 

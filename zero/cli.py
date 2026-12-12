@@ -24,9 +24,9 @@ ROOT = Path(__file__).resolve().parents[1]
 # is auditable in one place and testable without opening the studio.
 COMMANDS = (
     "doctor", "providers", "studios", "project", "import", "plan", "approve",
-    "reject", "cancel", "pause", "resume", "assets", "backup", "backup-db",
-    "demo", "tutorial", "run", "status", "workflows", "pending", "quality",
-    "speak", "transcribe", "character", "web", "version",
+    "reject", "cancel", "pause", "resume", "assets", "backup", "backup-db", "db-status",
+    "db-verify", "restore-db", "demo", "tutorial", "run", "status", "workflows",
+    "pending", "quality", "speak", "transcribe", "character", "web", "version",
 )
 PROJECT_KINDS = ("general", "short", "education", "music", "architecture", "character")
 CAPABILITIES = ("text", "structured", "image", "video", "tts", "stt")
@@ -143,7 +143,19 @@ def build_parser() -> argparse.ArgumentParser:
     backup.add_argument("project_id", help="Project ID")
     backup.add_argument("--note", default="", help="Optional backup note")
 
-    backup_db = sub.add_parser("backup-db", help="Backup the entire ZERO database")
+    backup_db = sub.add_parser("backup-db", help="Backup the entire ZERO database (verified)")
+
+    db_status = sub.add_parser(
+        "db-status", help="Report live database schema version, integrity and table counts")
+
+    db_verify = sub.add_parser(
+        "db-verify", help="Verify a database file read-only (default: the live database)")
+    db_verify.add_argument("path", nargs="?", default="")
+
+    restore_db = sub.add_parser(
+        "restore-db",
+        help="Restore the live database from a verified backup (current DB is snapshotted first)")
+    restore_db.add_argument("path", help="Verified .db backup file to restore")
 
     demo = sub.add_parser("demo", help="Run a full demo workflow")
 
@@ -306,7 +318,23 @@ def main(argv: list[str] | None = None) -> int:
 
         if args.command == "backup-db":
             archive = studio.backup_database()
-            print(f"database backed up to {archive}")
+            print(f"database backed up (verified) to {archive}")
+            return 0
+
+        if args.command == "db-status":
+            report = studio.database_status()
+            _print_json(report)
+            return 0 if report["ok"] else 1
+
+        if args.command == "db-verify":
+            from .core.db import verify_database_file
+
+            report = verify_database_file(args.path or studio.config.db_path)
+            _print_json(report)
+            return 0 if report["ok"] else 1
+
+        if args.command == "restore-db":
+            _print_json(studio.restore_database(args.path))
             return 0
 
         if args.command == "demo":

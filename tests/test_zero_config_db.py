@@ -38,6 +38,8 @@ class TestZeroConfig(unittest.TestCase):
         finally:
             if old is not None:
                 os.environ["ZERO_DATA_DIR"] = old
+            else:
+                os.environ.pop("ZERO_DATA_DIR", None)
             import shutil
             if test_dir.exists():
                 try:

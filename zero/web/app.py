@@ -286,6 +286,19 @@ def create_app(
     def doctor() -> Any:
         return jsonify(studio.doctor())
 
+    @app.get("/api/database")
+    def database_status() -> Any:
+        """Live database health (Phase 3): integrity, FK, schema, table counts."""
+        return jsonify(studio.database_status())
+
+    @app.post("/api/database/backup")
+    def database_backup() -> Any:
+        """Verified database snapshot. Restore stays CLI-only by design."""
+        try:
+            return jsonify({"backup": studio.backup_database()}), 201
+        except ZeroError as exc:
+            return err(exc)
+
     @app.get("/api/projects")
     def list_projects() -> Any:
         return jsonify({"projects": studio.list_projects()})

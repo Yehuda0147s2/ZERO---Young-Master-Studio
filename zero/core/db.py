@@ -5,7 +5,11 @@ the workflow runner thread and the Flask request thread can share it. WAL mode
 keeps reads fast while a render is writing.
 
 Schema changes go through :data:`MIGRATIONS`; every entry runs once and the
-applied version is stored in ``schema_version``.
+applied version is stored in ``schema_version``. Before any pending migration
+is applied to a database that already holds tables, a verified snapshot is
+taken via SQLite's backup API (``backups/*-pre-migration-*.db`` next to the
+database file) so a bad migration can always be rolled back by restoring it
+with :meth:`Database.restore_from`.
 """
 
 from __future__ import annotations
@@ -19,6 +23,8 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable, Iterator
+
+from ..errors import ValidationError
 
 
 def utcnow() -> str:
@@ -134,6 +140,12 @@ MIGRATIONS: list[str] = [
     """,
 ]
 
+SCHEMA_VERSION = len(MIGRATIONS)
+CORE_TABLES = (
+    "projects", "assets", "workflows", "tasks", "events",
+    "approvals", "settings", "schema_version",
+)
+
 
 class Database:
     """Thread-safe SQLite wrapper with migrations and an event log."""
@@ -142,12 +154,19 @@ class Database:
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._lock = threading.RLock()
-        self._conn = sqlite3.connect(self.path, check_same_thread=False, timeout=30)
-        self._conn.row_factory = sqlite3.Row
-        self._conn.execute("PRAGMA journal_mode=WAL")
-        self._conn.execute("PRAGMA foreign_keys=ON")
-        self._conn.execute("PRAGMA synchronous=NORMAL")
+        self._conn = self._connect()
         self.migrate()
+
+    def _connect(self) -> sqlite3.Connection:
+        conn = sqlite3.connect(self.path, check_same_thread=False, timeout=30)
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA journal_mode=WAL")
+        conn.execute("PRAGMA foreign_keys=ON")
+        # FULL (not NORMAL): a committed transaction survives power loss too;
+        # WAL keeps the throughput cost negligible at this workload size.
+        conn.execute("PRAGMA synchronous=FULL")
+        conn.execute("PRAGMA busy_timeout=30000")
+        return conn
 
     # ------------------------------------------------------------- lifecycle
     def close(self) -> None:
@@ -210,23 +229,145 @@ class Database:
                 raise
 
     # ------------------------------------------------------------- migrations
+    def schema_version(self) -> int:
+        """Highest applied schema version (0 when nothing ran yet)."""
+        try:
+            row = self.one("SELECT MAX(version) AS v FROM schema_version")
+        except sqlite3.Error:
+            return 0
+        if not row or row.get("v") is None:
+            return 0
+        return int(row["v"])
+
+    def _pre_migration_backup(self) -> None:
+        """Snapshot a data-bearing database before pending migrations run."""
+        try:
+            tables = {
+                str(r[0]) for r in self._conn.execute(
+                    "SELECT name FROM sqlite_master WHERE type='table'")
+            }
+        except sqlite3.Error:
+            return
+        if not (tables & {"projects", "workflows", "events"}):
+            return
+        backups = self.path.parent / "backups"
+        backups.mkdir(parents=True, exist_ok=True)
+        stamp = utcnow().replace(":", "").replace("-", "")
+        target = backups / (
+            f"{self.path.stem}-pre-migration-v{self.schema_version()}-{stamp}.db")
+        self.backup_to(target)
+
     def migrate(self) -> list[int]:
         with self._lock:
-            self._conn.executescript(MIGRATIONS[0])
+            self._conn.execute(
+                "CREATE TABLE IF NOT EXISTS schema_version ("
+                "version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL)")
             self._conn.commit()
             applied = {int(r[0]) for r in self._conn.execute("SELECT version FROM schema_version")}
+            pending = [i for i in range(1, len(MIGRATIONS) + 1) if i not in applied]
+            if pending:
+                self._pre_migration_backup()
             newly: list[int] = []
-            for index, script in enumerate(MIGRATIONS, start=1):
-                if index in applied:
-                    continue
-                self._conn.executescript(script)
-                self._conn.execute(
-                    "INSERT OR REPLACE INTO schema_version(version, applied_at) VALUES (?, ?)",
-                    (index, utcnow()),
+            for index in pending:
+                # The version row rides in the same executescript batch, so a
+                # migration and its bookkeeping land (or fail) together. All
+                # shipped DDL is IF NOT EXISTS, making a retry after a crash
+                # mid-batch safe.
+                script = (
+                    MIGRATIONS[index - 1]
+                    + f"\nINSERT OR REPLACE INTO schema_version(version, applied_at) "
+                      f"VALUES ({index}, '{utcnow()}');"
                 )
+                self._conn.executescript(script)
                 self._conn.commit()
                 newly.append(index)
             return newly
+
+    # ------------------------------------------------------------- integrity
+    def checkpoint(self) -> dict[str, Any]:
+        """Fold the WAL into the main file; report busy/log/checkpointed."""
+        with self._lock:
+            row = self._conn.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()
+        return {
+            "busy": int(row[0]), "log_frames": int(row[1]),
+            "checkpointed_frames": int(row[2]),
+        }
+
+    def integrity_report(self) -> dict[str, Any]:
+        """Full health report for the live database (integrity, FK, schema)."""
+        with self._lock:
+            integrity_rows = [
+                str(r[0]) for r in self._conn.execute("PRAGMA integrity_check")]
+            fk_violations = len(self._conn.execute("PRAGMA foreign_key_check").fetchall())
+            journal_row = self._conn.execute("PRAGMA journal_mode").fetchone()
+            journal = str(journal_row[0]) if journal_row else ""
+        integrity = integrity_rows[0] if len(integrity_rows) == 1 else "; ".join(integrity_rows[:5])
+        version = self.schema_version()
+        counts: dict[str, int] = {}
+        for table in CORE_TABLES:
+            try:
+                counts[table] = int(self.scalar(f"SELECT COUNT(*) FROM {table}") or 0)
+            except sqlite3.Error:
+                counts[table] = 0
+        wal_path = Path(str(self.path) + "-wal")
+        return {
+            "path": str(self.path),
+            "bytes": self.path.stat().st_size if self.path.is_file() else 0,
+            "wal_bytes": wal_path.stat().st_size if wal_path.is_file() else 0,
+            "journal_mode": journal,
+            "integrity": integrity,
+            "integrity_ok": integrity == "ok",
+            "foreign_key_violations": fk_violations,
+            "schema_version": version,
+            "expected_schema_version": SCHEMA_VERSION,
+            "schema_current": version == SCHEMA_VERSION,
+            "tables": counts,
+            "checked_at": utcnow(),
+            "ok": integrity == "ok" and fk_violations == 0 and version == SCHEMA_VERSION,
+        }
+
+    # ------------------------------------------------------------- restore
+    def restore_from(self, source: Path | str) -> Path:
+        """Replace the live database with a verified backup file.
+
+        The current database is snapshotted first (returned as the safety
+        backup) and rolled back if the swap itself fails. The source must
+        pass :func:`verify_database_file`; anything else is refused before
+        the live file is touched.
+        """
+        source = Path(source)
+        if source.resolve() == self.path.resolve():
+            raise ValidationError("restore source is the live database itself")
+        report = verify_database_file(source)
+        if not report["ok"]:
+            detail = report.get("error") or report.get("integrity") or "unknown"
+            raise ValidationError(
+                f"refusing to restore unverified database {source}: {detail}")
+        stamp = utcnow().replace(":", "").replace("-", "")
+        safety = self.path.parent / "backups" / f"{self.path.stem}-pre-restore-{stamp}.db"
+        with self._lock:
+            self.backup_to(safety)
+            self._conn.close()
+            try:
+                shutil.copy2(source, self.path)
+                for suffix in ("-wal", "-shm"):
+                    stale = Path(str(self.path) + suffix)
+                    if stale.exists():
+                        stale.unlink()
+                self._conn = self._connect()
+                self.migrate()
+            except Exception:
+                # Put the safety snapshot back so the object stays usable.
+                try:
+                    shutil.copy2(safety, self.path)
+                    for suffix in ("-wal", "-shm"):
+                        stale = Path(str(self.path) + suffix)
+                        if stale.exists():
+                            stale.unlink()
+                finally:
+                    self._conn = self._connect()
+                raise
+        return safety
 
     # ------------------------------------------------------------- events
     def emit(
@@ -282,6 +423,76 @@ class Database:
             return json.loads(row["value"])
         except (TypeError, ValueError):
             return default
+
+
+def verify_database_file(path: Path | str) -> dict[str, Any]:
+    """Verify a database *file* read-only (backups, pre-restore checks).
+
+    Opens with ``mode=ro`` so verification can never migrate, checkpoint or
+    otherwise mutate the file. ``ok`` requires a clean integrity check and
+    zero foreign-key violations; an older (but valid) schema is reported via
+    ``schema_current`` and still counts as restorable (it migrates on open).
+    """
+    target = Path(path)
+    report: dict[str, Any] = {
+        "path": str(target),
+        "read_only": True,
+        "exists": target.is_file(),
+        "bytes": target.stat().st_size if target.is_file() else 0,
+        "integrity": "",
+        "integrity_ok": False,
+        "foreign_key_violations": 0,
+        "schema_version": 0,
+        "expected_schema_version": SCHEMA_VERSION,
+        "schema_current": False,
+        "tables": {},
+        "checked_at": utcnow(),
+        "ok": False,
+    }
+    if not target.is_file():
+        report["error"] = "not found"
+        return report
+    if "?" in target.name or "#" in target.name:
+        report["error"] = "path contains URI-special characters"
+        return report
+    uri = f"file:{target.resolve().as_posix()}?mode=ro"
+    try:
+        conn = sqlite3.connect(uri, uri=True)
+        try:
+            integrity_rows = [
+                str(r[0]) for r in conn.execute("PRAGMA integrity_check")]
+            fk_violations = len(conn.execute("PRAGMA foreign_key_check").fetchall())
+            tables = {
+                str(r[0]) for r in conn.execute(
+                    "SELECT name FROM sqlite_master WHERE type='table'")
+            }
+            version = 0
+            counts: dict[str, int] = {}
+            for table in CORE_TABLES:
+                if table not in tables:
+                    continue
+                counts[table] = int(
+                    conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0])
+            if "schema_version" in tables:
+                row = conn.execute(
+                    "SELECT MAX(version) FROM schema_version").fetchone()
+                version = int(row[0]) if row and row[0] is not None else 0
+        finally:
+            conn.close()
+    except sqlite3.Error as exc:
+        report["error"] = f"{type(exc).__name__}: {exc}"
+        return report
+    integrity = integrity_rows[0] if len(integrity_rows) == 1 else "; ".join(integrity_rows[:5])
+    report.update({
+        "integrity": integrity,
+        "integrity_ok": integrity == "ok",
+        "foreign_key_violations": fk_violations,
+        "schema_version": version,
+        "schema_current": version == SCHEMA_VERSION,
+        "tables": counts,
+        "ok": integrity == "ok" and fk_violations == 0,
+    })
+    return report
 
 
 def copy_file_backup(source: Path, target_dir: Path, label: str = "") -> Path:

@@ -223,7 +223,13 @@ class ZeroStudio:
         check("yaml", _module("yaml"), _module_detail("yaml"), required=False)
         check("python", sys.version_info >= (3, 11), sys.version.split()[0])
         check("data_dir", self.config.data_dir.exists(), str(self.config.data_dir))
-        check("database", self.config.db_path.exists(), str(self.config.db_path))
+        db_report = self.db.integrity_report()
+        check(
+            "database",
+            bool(db_report["ok"]),
+            f"integrity {db_report['integrity']}, schema v{db_report['schema_version']}"
+            f"/v{db_report['expected_schema_version']}, {db_report['bytes']} bytes",
+        )
 
         free_gb = 0.0
         try:
@@ -267,6 +273,7 @@ class ZeroStudio:
             "projects": len(self.projects.list(include_archived=True)),
             "workflows": len(self.engine.list(limit=500)),
             "pending_approvals": len(self.pending_approvals()),
+            "database": db_report,
             "data_dir": str(self.config.data_dir),
             "kinds": list(KINDS),
         }
@@ -331,6 +338,14 @@ class ZeroStudio:
 
     def backup_database(self) -> str:
         return str(self.projects.backup_database())
+
+    def database_status(self) -> dict[str, Any]:
+        """Live database health: integrity, FK, schema version, table counts."""
+        return self.db.integrity_report()
+
+    def restore_database(self, source: str | Path) -> dict[str, Any]:
+        """Restore the live database from a verified backup (safety copy first)."""
+        return self.projects.restore_database(source)
 
     # ------------------------------------------------------------------ demo
     def run_demo(self) -> dict[str, Any]:

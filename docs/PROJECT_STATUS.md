@@ -5,7 +5,7 @@ Last updated: 2026-12-12
 
 ## Summary
 
-ZERO 2.0 is **implemented, wired, and tested**: 252/252 tests pass, including
+ZERO 2.0 is **implemented, wired, and tested**: 267/267 tests pass, including
 a full end-to-end pipeline run with the 3D character verified inside the
 exported video, dedicated acceptance tests A–G (educational video, Shorts,
 music, character animation, architecture viz, multi-agent recovery, offline
@@ -120,10 +120,29 @@ container.
   `--host`, `--options` JSON errors surfaced as clean `ZeroError`. Honest
   limit: this venv has no pip/setuptools, so installability is verified at
   metadata/discovery level here, not by building a wheel on this machine.
+- **Phase 3 database integrity & backups (2026-12-12, same branch)**: real
+  migration loop (each `MIGRATIONS` entry applied once, version row in the
+  same batch; previously migration 1 re-ran unconditionally), verified
+  pre-migration snapshot (`backups/*-pre-migration-*.db`) before pending
+  migrations touch a data-bearing DB, `PRAGMA synchronous=FULL`,
+  `Database.integrity_report()` (integrity_check, foreign_key_check, schema
+  version, per-table counts) and read-only `verify_database_file()` (backs
+  are verified after creation — a bad backup is deleted and reported, never
+  silently kept), verified `restore_from()` with a pre-restore safety
+  snapshot and rollback on swap failure. Wired into `doctor` (integrity
+  check + embedded `database` report), CLI `db-status` / `db-verify` /
+  `restore-db` (restore is CLI-only by design), `GET /api/database` +
+  `POST /api/database/backup`. Live proof: `studio.py db-status` ok,
+  `backup-db` produced a verified backup with identical table counts
+  (3 projects / 6 workflows / 42 tasks / 181 events); restore itself was
+  exercised on temp studios, not over the live DB. Also fixed a pre-existing
+  `ZERO_DATA_DIR` env leak in `test_zero_config_db` that made all later
+  suites share one scratch DB (counts 15/18 vs 1/2) — leak fixed and
+  Phase 3 studio tests now scrub data-dir env vars defensively.
 
 ## Tests
 
-- **252 passed, 0 failed** (`unittest discover`): 90 legacy + 162 new.
+- **267 passed, 0 failed** (`unittest discover`): 90 legacy + 177 new.
 - Highlights: approval-gate restart, cycle rejection, retry-then-succeed,
   cancel during work, recovery requeue (no replay of completed work),
   provider offline refusal, overlay→validator PASS/FAIL pair, full short
@@ -145,7 +164,11 @@ container.
   presence/quality PASS), and Phase 2.0.1 tests in
   `tests/test_zero_phase2.py` (packaging/SBOM/version sync, CLI allowlist
   rejection, token/origin/rate-limit/header/traversal/REST-validation
-  boundaries, dashboard escaping).
+  boundaries, dashboard escaping), and Phase 3 tests in
+  `tests/test_zero_phase3.py` (schema/integrity reporting, read-only file
+  verification, legacy-DB migration with pre-backup and data intact,
+  interrupted-transaction rollback, verified backup/restore round-trip,
+  corrupt-backup rejection, doctor + CLI + web database surfaces).
 
 ## Known bugs / limitations
 

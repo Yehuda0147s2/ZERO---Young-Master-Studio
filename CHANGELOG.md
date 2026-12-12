@@ -1,5 +1,43 @@
 # Changelog
 
+## 2.0.1 — Phase 3: Database integrity & backups (2026-12-12)
+
+Same branch (`zero-2.0.1-stabilization`), verified against the live
+`studio_data` DB (integrity ok, schema v1, 3 projects / 6 workflows /
+42 tasks / 181 events).
+
+- **Real migration loop** (`zero/core/db.py`): each `MIGRATIONS` entry now
+  applies exactly once with its `schema_version` row in the same batch;
+  previously migration 1 re-ran `executescript` on every open. Before any
+  pending migration runs against a data-bearing database, a verified
+  snapshot is taken (`backups/*-pre-migration-*.db`).
+- **Durability**: `PRAGMA synchronous=FULL` (was NORMAL) — commits now
+  survive power loss, not just process crashes.
+- **Integrity reporting**: `Database.integrity_report()` (integrity_check,
+  foreign_key_check, schema version vs expected, per-table counts, WAL
+  size) and `verify_database_file()` — a read-only (`mode=ro`) offline
+  verifier that never migrates or mutates the file it checks.
+- **Verified backups**: `ProjectManager.backup_database()` now verifies
+  the snapshot after creation; a failed verification deletes the bad file
+  and raises instead of reporting success.
+- **Verified restore**: `restore_from()` refuses unverified sources before
+  touching the live file, snapshots the current DB first
+  (`*-pre-restore-*.db`, returned as the safety backup), and rolls back if
+  the swap fails. Restore is CLI-only (`restore-db`) by design.
+- **Surfaces**: `doctor` database check now runs a real integrity check
+  (and embeds the full report); CLI `db-status` / `db-verify` / `restore-db`;
+  web `GET /api/database` + `POST /api/database/backup` (201).
+- **Test-infra fix**: `test_zero_config_db` leaked `ZERO_DATA_DIR` into the
+  shared scratch dir `test_config_override` for every later suite (restore
+  only happened when the var was previously set) — later suites silently
+  shared one accumulating DB. Leak fixed; Phase 3 studio tests additionally
+  scrub data-dir env vars. Scratch residue removed.
+- **Tests**: `tests/test_zero_phase3.py` — 15 tests (schema/integrity,
+  read-only verify, truncation detection, legacy migration with pre-backup,
+  no re-migrate on reopen, interrupted-transaction rollback, backup/restore
+  round-trip with safety copy, corrupt/live-source rejection, doctor, CLI,
+  web). Full suite: 267 passed.
+
 ## 2.0.1 — Phase 2: Branching, Security & Packaging (2026-12-12)
 
 Branch `zero-2.0.1-stabilization`, checkpointed from `main` at `966f648`.

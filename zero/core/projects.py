@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from ..errors import NotFound, ValidationError
-from .db import Database, new_id, utcnow
+from .db import Database, new_id, utcnow, verify_database_file
 from .models import ProjectRecord
 
 EMPTY_TIMELINE: dict[str, Any] = {
@@ -169,8 +169,33 @@ class ProjectManager:
         return target
 
     def backup_database(self) -> Path:
+        """Snapshot via the SQLite backup API, then verify the result.
+
+        A backup that does not pass verification is deleted and reported as
+        an error — a corrupt backup must never look like a successful one.
+        """
         stamp = utcnow().replace(":", "").replace("-", "")
-        return self.db.backup_to(Path(self.config.backups_dir) / f"zero-{stamp}.db")
+        target = self.db.backup_to(Path(self.config.backups_dir) / f"zero-{stamp}.db")
+        report = verify_database_file(target)
+        if not report["ok"]:
+            detail = report.get("error") or report.get("integrity") or "unknown"
+            target.unlink(missing_ok=True)
+            raise ValidationError(f"database backup failed verification: {detail}")
+        return target
+
+    def restore_database(self, source: Path | str) -> dict[str, Any]:
+        """Restore the live database from a verified backup file.
+
+        The current database is snapshotted first (``safety_backup`` in the
+        result) so the operation is reversible. Unverified sources are
+        refused by :meth:`Database.restore_from` before anything is touched.
+        """
+        safety = self.db.restore_from(Path(source))
+        return {
+            "restored_from": str(source),
+            "safety_backup": str(safety),
+            "report": self.db.integrity_report(),
+        }
 
     def versions(self, project_id: str) -> list[dict[str, Any]]:
         rows = self.db.query(

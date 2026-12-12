@@ -13,7 +13,14 @@ phase's tests pass; Phases 3–16 stay untouched until Phase 2 is verified.
   (loopback bind guard, token auth, origin checks, rate limiting, security
   headers, traversal fix, REST validation); dashboard HTML-escaping fix.
   23 regression tests; full suite 252 passing. See `CHANGELOG.md`.
-- [ ] **Phase 3 — Database integrity & backups**
+- [x] **Phase 3 — Database integrity & backups**: real migration loop with
+  verified pre-migration snapshots, `synchronous=FULL`, integrity reports
+  (`db-status`, read-only `db-verify`), verified backup + safety-first
+  restore (`restore-db`, CLI-only), doctor integrity check, web
+  database endpoints. Live-verified against `studio_data/zero.db`; restore
+  proven on temp studios. 15 regression tests; full suite 267 passing.
+  Also fixed a pre-existing `ZERO_DATA_DIR` env leak in
+  `test_zero_config_db` that made later suites share one scratch DB.
 - [ ] **Phase 4 — Continuous integration**
 - [ ] **Phase 5 — Agent orchestration & communication**
 - [ ] **Phase 6 — Production Director**

@@ -26,7 +26,7 @@ COMMANDS = (
     "doctor", "providers", "studios", "project", "import", "plan", "approve",
     "reject", "cancel", "pause", "resume", "assets", "backup", "backup-db", "db-status",
     "db-verify", "restore-db", "demo", "tutorial", "run", "status", "workflows", "trace",
-    "brief", "shared-timeline", "character-intelligence", "shorts-preflight", "music-plan", "music-analyze", "pending", "quality", "speak", "transcribe", "character", "web", "version",
+    "brief", "shared-timeline", "character-intelligence", "shorts-preflight", "music-plan", "music-analyze", "learning-analyze", "learning-preview", "pending", "quality", "speak", "transcribe", "character", "web", "version",
 )
 PROJECT_KINDS = ("general", "short", "education", "music", "architecture", "character")
 CAPABILITIES = ("text", "structured", "image", "video", "tts", "stt")
@@ -263,6 +263,17 @@ def build_parser() -> argparse.ArgumentParser:
         "music-analyze", help="Measure a WAV and verify its provenance manifest")
     music_an.add_argument("path")
 
+    learn_an = sub.add_parser(
+        "learning-analyze", help="Analyse a project's saved lesson coverage (read-only)")
+    learn_an.add_argument("project")
+
+    learn_prev = sub.add_parser(
+        "learning-preview", help="Preview a lesson + coverage analysis (writes nothing)")
+    learn_prev.add_argument("topic")
+    learn_prev.add_argument("--points", default="", help="JSON list of user-supplied facts")
+    learn_prev.add_argument("--sources", default="", help="JSON list of source strings")
+    learn_prev.add_argument("--scene-seconds", type=float, default=8.0)
+
     web = sub.add_parser("web", help="Start the web dashboard")
     web.add_argument("--host", default="", type=_loopback_host)
     web.add_argument("--port", type=_bounded_int("port", 1, 65535), default=0)
@@ -280,6 +291,18 @@ def _options(raw: str) -> dict:
         raise ZeroError(f"--options must be valid JSON: {exc.msg}") from exc
     if not isinstance(data, dict):
         raise ZeroError("--options must be a JSON object")
+    return data
+
+
+def _json_list(raw: str) -> list:
+    if not raw:
+        return []
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise ZeroError(f"expected a JSON list: {exc.msg}") from exc
+    if not isinstance(data, list):
+        raise ZeroError("expected a JSON list")
     return data
 
 
@@ -549,6 +572,19 @@ def main(argv: list[str] | None = None) -> int:
             report = studio.music_track(args.path)
             _print_json(report)
             return 0 if report["ready"] else 1
+
+        if args.command == "learning-analyze":
+            report = studio.learning_analysis(args.project)
+            _print_json(report)
+            return 0 if report["ready"] else 1
+
+        if args.command == "learning-preview":
+            report = studio.learning_preview(
+                args.topic, points=_json_list(args.points),
+                sources=_json_list(args.sources),
+                scene_seconds=args.scene_seconds)
+            _print_json(report)
+            return 0 if report["analysis"]["ready"] else 1
 
         if args.command == "web":
             from .web import create_app

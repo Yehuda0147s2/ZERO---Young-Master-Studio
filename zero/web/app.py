@@ -604,6 +604,46 @@ def create_app(
         except ZeroError as exc:
             return err(exc)
 
+    @app.get("/api/projects/<project_id>/learning")
+    def learning_analysis(project_id: str) -> Any:
+        """Saved-lesson coverage analysis (Phase 11). Read-only."""
+        try:
+            return jsonify(studio.learning_analysis(project_id))
+        except ZeroError as exc:
+            return err(exc)
+
+    @app.post("/api/learning/preview")
+    def learning_preview() -> Any:
+        """Lesson preview + coverage analysis (Phase 11). Writes nothing."""
+        data = request.get_json(silent=True) or {}
+        topic = data.get("topic")
+        points = data.get("points")
+        sources = data.get("sources")
+        quiz = data.get("quiz")
+        scene_seconds = data.get("scene_seconds", 8.0)
+        if not isinstance(topic, str) or not topic.strip():
+            return err(ValidationError("topic is required"))
+        if len(topic) > 500:
+            return err(ValidationError("topic must be at most 500 characters"))
+        if points is not None and (
+                not isinstance(points, list)
+                or any(not isinstance(p, str) for p in points)):
+            return err(ValidationError("points must be a list of strings"))
+        if sources is not None and (
+                not isinstance(sources, list)
+                or any(not isinstance(s, str) for s in sources)):
+            return err(ValidationError("sources must be a list of strings"))
+        if quiz is not None and not isinstance(quiz, list):
+            return err(ValidationError("quiz must be a list"))
+        if isinstance(scene_seconds, bool) or not isinstance(scene_seconds, (int, float)):
+            return err(ValidationError("scene_seconds must be a number"))
+        try:
+            return jsonify(studio.learning_preview(
+                topic, points=points, sources=sources, quiz=quiz,
+                scene_seconds=scene_seconds))
+        except ZeroError as exc:
+            return err(exc)
+
     @app.post("/api/workflows/<workflow_id>/<action>")
     def workflow_action(workflow_id: str, action: str) -> Any:
         engine = studio.engine

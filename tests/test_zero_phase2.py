@@ -113,6 +113,10 @@ class TestCliAllowlists(unittest.TestCase):
                 argv.append("a calm bed")
             if command == "music-analyze":
                 argv.append("track.wav")
+            if command == "learning-analyze":
+                argv.append("prj_x")
+            if command == "learning-preview":
+                argv.append("a topic")
             if command == "speak":
                 argv += ["hi", "--out", "x.wav"]
             if command == "transcribe":

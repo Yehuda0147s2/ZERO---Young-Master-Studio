@@ -62,7 +62,11 @@ phase's tests pass; Phases 3–16 stay untouched until Phase 2 is verified.
   measurement + provenance verification, per-project audio report;
   studio + CLI `music-plan`/`music-analyze` + web surfaces (data-dir
   restricted track analysis). 10 regression tests; full suite 351 passing.
-- [ ] **Phase 11 — Learning Intelligence**
+- [x] **Phase 11 — Learning Intelligence**: `zero/learning.py` structure-only
+  lesson preview (mirrors Education Studio, writes nothing) + coverage
+  analysis (facts vs placeholders, sources, quiz, captions, pacing,
+  duplicates) with `ready` verdict; studio + CLI + web surfaces.
+  11 regression tests; full suite 362 passing.
 - [ ] **Phase 12 — 3D & Architecture Studio**
 - [ ] **Phase 13 — Provider Registry**
 - [ ] **Phase 14 — Command Center integration**

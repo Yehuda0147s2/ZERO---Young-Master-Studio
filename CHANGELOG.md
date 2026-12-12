@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.0.1 — Phase 11: Learning Intelligence (2026-12-12)
+
+Same branch (`zero-2.0.1-stabilization`). Structure-only analysis; ZERO's
+no-fabricated-facts rule is unchanged.
+
+- **Learning intelligence** (``zero/learning.py``): in-memory lesson preview
+  mirroring ``EducationStudio.lesson`` scene-for-scene (writes nothing), and
+  coverage analysis — fact vs placeholder scenes, sources, quiz presence,
+  caption coverage, scene pacing, duplicate narration — as
+  problems/warnings with a ``ready`` verdict and coverage metrics.
+- **Surfaces**: ``studio.learning_preview()`` / ``learning_analysis()``,
+  CLI ``learning-preview`` / ``learning-analyze`` (exit 1 when not ready),
+  ``POST /api/learning/preview``, ``GET /api/projects/<id>/learning``.
+- **Tests**: ``tests/test_zero_phase11.py`` — 11 tests. Full suite: 362.
+
 ## 2.0.1 — Phase 10: Music Studio (2026-12-12)
 
 Same branch (`zero-2.0.1-stabilization`). Planning/analysis only; synthesis

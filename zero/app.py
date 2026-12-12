@@ -307,6 +307,19 @@ class ZeroStudio:
 
         return MusicPlanner(self).project_report(project_id)
 
+    # ------------------------------------------------------------------ learning
+    def learning_analysis(self, project_id: str) -> dict[str, Any]:
+        """Analyse the saved lesson's coverage/structure (Phase 11)."""
+        from .learning import LearningIntelligence
+
+        return LearningIntelligence(self).analyze_project(project_id)
+
+    def learning_preview(self, topic: str, **kwargs: Any) -> dict[str, Any]:
+        """Preview a lesson document + coverage analysis, without writing."""
+        from .learning import LearningIntelligence
+
+        return LearningIntelligence(self).preview(topic, **kwargs)
+
     def workflows(self, project_id: str | None = None, limit: int = 50) -> list[dict[str, Any]]:
         return [w.to_dict() for w in self.engine.list(project_id, limit)]
 

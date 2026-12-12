@@ -5,7 +5,7 @@ Last updated: 2026-12-12
 
 ## Summary
 
-ZERO 2.0 is **implemented, wired, and tested**: 351/351 tests pass, including
+ZERO 2.0 is **implemented, wired, and tested**: 362/362 tests pass, including
 a full end-to-end pipeline run with the 3D character verified inside the
 exported video, dedicated acceptance tests A–G (educational video, Shorts,
 music, character animation, architecture viz, multi-agent recovery, offline
@@ -212,10 +212,18 @@ container.
   `music_track()` / `music_project_report()`, CLI `music-plan` /
   `music-analyze`, and `POST /api/music/plan`, `GET /api/music/track`
   (data-dir restricted), `GET /api/projects/<id>/music/report`.
+- **Phase 11 Learning Intelligence (2026-12-12, same branch)**:
+  `zero/learning.py` audits lesson structure without ever generating facts —
+  previews mirror `EducationStudio.lesson` scene-for-scene in memory (no
+  write), and analysis reports fact vs placeholder scenes, sources, quiz,
+  caption coverage, pacing and duplicates as problems/warnings with a
+  `ready` verdict. Surfaced via `studio.learning_preview()` /
+  `learning_analysis()`, CLI `learning-preview` / `learning-analyze`, and
+  `POST /api/learning/preview`, `GET /api/projects/<id>/learning`.
 
 ## Tests
 
-- **351 passed, 0 failed** (`unittest discover`): 90 legacy + 261 new.
+- **362 passed, 0 failed** (`unittest discover`): 90 legacy + 272 new.
 - Highlights: approval-gate restart, cycle rejection, retry-then-succeed,
   cancel during work, recovery requeue (no replay of completed work),
   provider offline refusal, overlay→validator PASS/FAIL pair, full short
@@ -263,7 +271,10 @@ container.
   validation, CLI exit code, web validation), and Phase 10 tests in
   `tests/test_zero_phase10.py` (keyword style mapping, duration/loop math,
   validation, generated-bed measurement + provenance, unverified WAV,
-  project report, web data-dir restriction, CLI surfaces).
+  project report, web data-dir restriction, CLI surfaces), and Phase 11
+  tests in `tests/test_zero_phase11.py` (preview shape parity with
+  Education Studio, placeholder/fact/source/quiz coverage rules, saved
+  lesson analysis, no-write preview, CLI/web validation).
 
 ## Known bugs / limitations
 

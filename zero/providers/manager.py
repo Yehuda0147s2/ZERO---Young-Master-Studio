@@ -12,6 +12,7 @@ from .base import (
     OfflineProvider,
     OllamaProvider,
     OpenAICompatibleProvider,
+    PiperProvider,
     Provider,
     WindowsSapiProvider,
 )
@@ -35,6 +36,7 @@ class ZeroModelManager:
         self.register(OpenAICompatibleProvider())
         self.register(LlamaCppProvider())
         self.register(WindowsSapiProvider())
+        self.register(PiperProvider())
         self.register(FasterWhisperProvider())
         for provider in extra or []:
             self.register(provider)

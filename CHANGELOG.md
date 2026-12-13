@@ -1,5 +1,31 @@
 # Changelog
 
+## 2.0.1 — Piper TTS provider, code only (Phase 20, 2026-12-13)
+
+Same branch (`zero-2.0.1-stabilization`); ``main`` fast-forwarded to
+match after CI goes green there too. No downloads: Piper itself and
+voice models are never installed by ZERO.
+
+- **Piper provider** (`zero/providers/base.py`): new ``PiperProvider``
+  (``piper_tts``, offline TTS capability). Reports available only when a
+  piper executable resolves (``ZERO_PIPER_BIN`` or PATH) *and* a voice
+  model exists (``ZERO_PIPER_VOICE`` → ``.onnx`` file); every other
+  state refuses honestly with the reason, mirroring faster-whisper.
+  Synthesis pipes text to piper's stdin, writes WAV, and converts
+  non-WAV targets with the existing FFmpeg helper.
+- **Routing** (`zero/providers/manager.py`, ``zero/providers/__init__.py``):
+  registered after Windows SAPI so the default TTS route is unchanged;
+  select Piper explicitly via ``provider.tts = piper_tts``. The registry
+  catalogue, doctor, dashboard, and CLI pick it up automatically.
+- **Env docs** (``.env.example``): ``ZERO_PIPER_BIN`` /
+  ``ZERO_PIPER_VOICE`` documented (the Phase 17 drift test enforces
+  coverage of every ``ZERO_*`` read).
+- **Tests**: ``TestPiperProviderOptIn`` in ``tests/test_zero_voice.py``
+  — 9 tests (missing binary / unconfigured voice / missing voice file
+  refusals, readiness, empty-text refusal, faked-subprocess WAV
+  synthesis via stdin, honest failure error, FFmpeg conversion branch,
+  manager routing). Full suite: 446.
+
 ## 2.0.1 — Production Timeline dashboard panel (Phase 19, 2026-12-13)
 
 Same branch (`zero-2.0.1-stabilization`); ``main`` fast-forwarded to

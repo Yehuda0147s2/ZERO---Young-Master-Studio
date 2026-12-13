@@ -406,6 +406,90 @@ class WindowsSapiProvider(Provider):
                                       f"{tail[-1] if tail else 'unknown error'}")
 
 
+class PiperProvider(Provider):
+    """Offline neural TTS via a locally installed Piper binary (opt-in).
+
+    ZERO never downloads Piper or voice models: the provider only reports
+    available when a ``piper`` executable is on PATH (or ``ZERO_PIPER_BIN``
+    points at one) *and* a voice model is configured via
+    ``ZERO_PIPER_VOICE`` (path to a ``.onnx`` voice file). Synthesis pipes
+    the text to piper's stdin; Piper writes WAV, converted with FFmpeg for
+    non-WAV targets. Select it with ``provider.tts = piper_tts``; Windows
+    SAPI stays the default when both are available.
+    """
+
+    def __init__(self, *, binary: str = "", voice_path: str = "") -> None:
+        resolved_binary = binary or os.environ.get("ZERO_PIPER_BIN", "")
+        resolved_voice = voice_path or os.environ.get("ZERO_PIPER_VOICE", "")
+        super().__init__(
+            id="piper_tts",
+            label="Piper (offline neural TTS, opt-in)",
+            kind="local",
+            capabilities=(Capability.TTS,),
+            model=resolved_voice,
+            notes=("Uses a locally installed piper binary + voice model; "
+                   "nothing is downloaded. Binary via ZERO_PIPER_BIN "
+                   "(default: piper on PATH), voice via ZERO_PIPER_VOICE."),
+        )
+        self.binary = resolved_binary
+        self.voice_path = resolved_voice
+        self._status_cache: ProviderStatus | None = None
+
+    def _resolve_binary(self) -> str:
+        if self.binary:
+            if Path(self.binary).is_file():
+                return self.binary
+            return shutil.which(self.binary) or ""
+        return shutil.which("piper") or ""
+
+    def status(self) -> ProviderStatus:
+        if self._status_cache is not None:
+            return self._status_cache
+        exe = self._resolve_binary()
+        if not exe:
+            self._status_cache = ProviderStatus(
+                False,
+                "piper binary not found (install Piper locally or set ZERO_PIPER_BIN)",
+                True)
+        elif not self.voice_path:
+            self._status_cache = ProviderStatus(
+                False,
+                "piper voice model not configured (set ZERO_PIPER_VOICE to a .onnx voice file)",
+                True)
+        elif not Path(self.voice_path).is_file():
+            self._status_cache = ProviderStatus(
+                False, f"piper voice model not found: {self.voice_path}", True)
+        else:
+            self._status_cache = ProviderStatus(
+                True, f"piper ready ({exe} + {Path(self.voice_path).name})", True)
+        return self._status_cache
+
+    def synthesize_speech(self, text: str, out_path: Path) -> Path:
+        if not (text or "").strip():
+            raise ProviderUnavailable("no text supplied for speech synthesis")
+        status = self.status()
+        if not status.available:
+            raise ProviderUnavailable(f"Piper TTS unavailable: {status.detail}")
+        exe = self._resolve_binary()
+        target = Path(out_path)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="zero-piper-") as tmp:
+            wav_path = target if target.suffix.lower() == ".wav" else Path(tmp) / "speech.wav"
+            cmd = [exe, "--model", self.voice_path, "--output_file", str(wav_path)]
+            try:
+                proc = subprocess.run(
+                    cmd, input=text, capture_output=True, text=True, timeout=600)
+            except (OSError, subprocess.TimeoutExpired) as exc:
+                raise ProviderUnavailable(f"Piper synthesis failed: {exc}") from exc
+            if proc.returncode != 0 or not wav_path.is_file() or wav_path.stat().st_size == 0:
+                tail = ((proc.stderr or "") + (proc.stdout or "")).strip().splitlines()
+                detail = tail[-1] if tail else "no output produced"
+                raise ProviderUnavailable(f"Piper synthesis failed: {detail}")
+            if wav_path != target:
+                WindowsSapiProvider._convert(wav_path, target)
+        return target
+
+
 def _hf_hub_cache() -> Path:
     override = os.environ.get("HF_HUB_CACHE") or os.environ.get("HF_HOME")
     if override:

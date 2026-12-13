@@ -5,7 +5,7 @@ Last updated: 2026-12-13
 
 ## Summary
 
-ZERO 2.0 is **implemented, wired, and tested**: 437/437 tests pass, including
+ZERO 2.0 is **implemented, wired, and tested**: 446/446 tests pass, including
 a full end-to-end pipeline run with the 3D character verified inside the
 exported video, dedicated acceptance tests A–G (educational video, Shorts,
 music, character animation, architecture viz, multi-agent recovery, offline
@@ -325,10 +325,19 @@ container.
   fix plus two environment-honest tests took CI from fail → fail → green
   on the stabilization branch, reproduced green on re-run, and green on
   `main` after fast-forwarding it to `cc21e74`.
+- **Phase 20**: Piper neural TTS provider (`piper_tts`) added in code only
+  — no downloads. It reports available only with a locally installed
+  piper binary (`ZERO_PIPER_BIN` or PATH) *and* an existing `.onnx` voice
+  (`ZERO_PIPER_VOICE`); synthesis pipes text to piper's stdin and converts
+  non-WAV targets via FFmpeg. Registered after Windows SAPI, so SAPI
+  stays the default TTS route; select Piper with
+  `provider.tts = piper_tts`. `ZERO_PIPER_BIN`/`ZERO_PIPER_VOICE`
+  documented in `.env.example` (drift-tested). Ollama likewise remains
+  detection-only until explicitly approved/installed.
 
 ## Tests
 
-- **437 passed, 0 failed** (`unittest discover`): 90 legacy + 347 new.
+- **446 passed, 0 failed** (`unittest discover`): 90 legacy + 356 new.
 - Highlights: approval-gate restart, cycle rejection, retry-then-succeed,
   cancel during work, recovery requeue (no replay of completed work),
   provider offline refusal, overlay→validator PASS/FAIL pair, full short

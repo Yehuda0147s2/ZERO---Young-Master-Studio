@@ -8,11 +8,14 @@ available on this machine — a Windows box with SAPI voices and the cached
 from __future__ import annotations
 
 import importlib.util
+import os
+import subprocess
 import sys
 import tempfile
 import unittest
 import wave
 from pathlib import Path
+from unittest import mock
 
 from zero.app import ZeroStudio
 from zero.core.config import ZeroConfig
@@ -21,6 +24,7 @@ from zero.providers import ZeroModelManager
 from zero.providers.base import (
     Capability,
     FasterWhisperProvider,
+    PiperProvider,
     ProviderStatus,
     WindowsSapiProvider,
 )
@@ -76,6 +80,8 @@ class TestVoiceRegistration(unittest.TestCase):
         self.assertIn("faster_whisper", by_id)
         self.assertIn("tts", by_id["windows_sapi"]["capabilities"])
         self.assertIn("stt", by_id["faster_whisper"]["capabilities"])
+        self.assertIn("piper_tts", by_id)
+        self.assertIn("tts", by_id["piper_tts"]["capabilities"])
 
     def test_uncached_stt_model_reports_unavailable(self):
         provider = FasterWhisperProvider(model="definitely-not-cached-xyz")
@@ -107,6 +113,146 @@ class TestVoiceRegistration(unittest.TestCase):
         result = self.mgr.synthesize("hello voice", out)
         self.assertEqual(fake.calls, ["hello voice"])
         self.assertTrue(Path(result).is_file())
+
+
+class TestPiperProviderOptIn(unittest.TestCase):
+    """Piper neural TTS provider: code-only slice, no downloads.
+
+    ZERO never installs Piper or voice models, so readiness is reported
+    honestly from what is already on disk: a piper executable (explicit
+    ``binary``/ZERO_PIPER_BIN/PATH) plus an existing .onnx voice file
+    (explicit ``voice_path``/ZERO_PIPER_VOICE). Synthesis is exercised
+    with a faked subprocess so tests stay deterministic everywhere.
+    """
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        self.fake_bin = self.root / "piperfake"
+        self.fake_bin.write_bytes(b"fake")
+        self.voice = self.root / "en_US-test-medium.onnx"
+        self.voice.write_bytes(b"ONNXfake")
+        env_patcher = mock.patch.dict(
+            os.environ, {"ZERO_PIPER_BIN": "", "ZERO_PIPER_VOICE": ""})
+        env_patcher.start()
+        self.addCleanup(env_patcher.stop)
+
+    def _provider(self, **kwargs):
+        kwargs.setdefault("binary", str(self.fake_bin))
+        kwargs.setdefault("voice_path", str(self.voice))
+        return PiperProvider(**kwargs)
+
+    @staticmethod
+    def _fake_run_ok(calls):
+        def fake_run(cmd, input=None, **kwargs):
+            calls.append((list(cmd), input))
+            out = Path(cmd[cmd.index("--output_file") + 1])
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_bytes(b"RIFFfake-wav")
+            return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+        return fake_run
+
+    def test_missing_binary_reports_unavailable(self):
+        provider = self._provider(binary="definitely-missing-piper-xyz")
+        status = provider.status()
+        self.assertFalse(status.available)
+        self.assertIn("binary not found", status.detail)
+
+    def test_unconfigured_voice_reports_unavailable(self):
+        provider = self._provider(voice_path="")
+        status = provider.status()
+        self.assertFalse(status.available)
+        self.assertIn("not configured", status.detail)
+
+    def test_missing_voice_file_reports_unavailable(self):
+        provider = self._provider(voice_path=str(self.root / "nope.onnx"))
+        status = provider.status()
+        self.assertFalse(status.available)
+        self.assertIn("voice model not found", status.detail)
+
+    def test_ready_with_local_binary_and_voice(self):
+        provider = self._provider()
+        status = provider.status()
+        self.assertTrue(status.available)
+        self.assertIn("piper ready", status.detail)
+        self.assertEqual(provider.id, "piper_tts")
+        self.assertIn(Capability.TTS, provider.capabilities)
+        self.assertTrue(status.local)
+
+    def test_synthesize_refuses_empty_text(self):
+        provider = self._provider()
+        with self.assertRaises(ProviderUnavailable):
+            provider.synthesize_speech("   ", self.root / "speech.wav")
+
+    def test_synthesize_writes_wav_via_stdin(self):
+        provider = self._provider()
+        out = self.root / "speech.wav"
+        calls = []
+        with mock.patch("zero.providers.base.subprocess.run",
+                        side_effect=self._fake_run_ok(calls)):
+            result = provider.synthesize_speech("Hello from Piper.", out)
+        self.assertEqual(result, out)
+        self.assertEqual(out.read_bytes(), b"RIFFfake-wav")
+        cmd, stdin_text = calls[0]
+        self.assertEqual(cmd[0], str(self.fake_bin))
+        self.assertEqual(cmd[1], "--model")
+        self.assertEqual(cmd[2], str(self.voice))
+        self.assertEqual(cmd[cmd.index("--output_file") + 1], str(out))
+        self.assertEqual(stdin_text, "Hello from Piper.")
+
+    def test_synthesize_failure_raises_honest_error(self):
+        provider = self._provider()
+
+        def failing_run(cmd, input=None, **kwargs):
+            return subprocess.CompletedProcess(
+                cmd, 1, stdout="", stderr="first line\nboom: bad model\n")
+
+        with mock.patch("zero.providers.base.subprocess.run",
+                        side_effect=failing_run):
+            with self.assertRaises(ProviderUnavailable) as caught:
+                provider.synthesize_speech("Hello.", self.root / "speech.wav")
+        self.assertIn("boom: bad model", str(caught.exception))
+
+    def test_non_wav_target_converts_via_ffmpeg_helper(self):
+        provider = self._provider()
+        target = self.root / "speech.mp3"
+        calls = []
+        converted = []
+
+        def fake_convert(wav_path, target_path):
+            converted.append((Path(wav_path), Path(target_path)))
+            Path(target_path).write_bytes(Path(wav_path).read_bytes())
+
+        with mock.patch("zero.providers.base.subprocess.run",
+                        side_effect=self._fake_run_ok(calls)):
+            with mock.patch.object(WindowsSapiProvider, "_convert",
+                                   staticmethod(fake_convert)):
+                result = provider.synthesize_speech("Convert me.", target)
+        self.assertEqual(result, target)
+        self.assertEqual(target.read_bytes(), b"RIFFfake-wav")
+        self.assertEqual(len(converted), 1)
+        wav_used, target_used = converted[0]
+        self.assertEqual(wav_used.suffix, ".wav")
+        self.assertEqual(target_used, target)
+
+    def test_manager_routes_to_piper_when_selected(self):
+        cfg_dir = self.root / "cfg"
+        cfg_dir.mkdir()
+        config = ZeroConfig.load(cfg_dir).ensure_dirs()
+        mgr = ZeroModelManager(config)
+        provider = self._provider()
+        mgr.register(provider)
+        config.set("provider.tts", "piper_tts")
+        self.assertIs(mgr.select(Capability.TTS), provider)
+        out = self.root / "routed.wav"
+        calls = []
+        with mock.patch("zero.providers.base.subprocess.run",
+                        side_effect=self._fake_run_ok(calls)):
+            result = mgr.synthesize("Routed to Piper.", out)
+        self.assertEqual(result, out)
+        self.assertTrue(out.is_file())
+        self.assertEqual(calls[0][1], "Routed to Piper.")
 
 
 @unittest.skipUnless(IS_WINDOWS, "Windows SAPI requires Windows")

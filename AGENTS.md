@@ -50,12 +50,12 @@ ZERO/
 │   ├── quality.py        #   Quality Centre (gate for every deliverable)
 │   ├── errors.py         #   ZeroError hierarchy
 │   ├── core/             #   config, db (SQLite+WAL), models, projects, assets, workflow
-│   ├── providers/        #   Ollama / OpenAI-compatible / llama.cpp / Windows SAPI TTS / faster-whisper STT / offline
+│   ├── providers/        #   Ollama / OpenAI-compatible / llama.cpp / Windows SAPI TTS / Piper TTS (opt-in) / faster-whisper STT / offline
 │   ├── studios/          #   13 studios (real implementations)
 │   ├── agents/           #   13 specialist agents (thin adapters over studios)
 │   └── web/              #   Flask dashboard + JSON API + SSE events
 ├── sources/clips.yaml    # 1.x CC-licensed clip list (unchanged)
-├── tests/                # unittest suites (437 tests, incl. acceptance A–G + voice/voiceover/tutorial/scripted/phases 2–16 + hardening + video upgrade + cpp styles + timeline panel)
+├── tests/                # unittest suites (446 tests, incl. acceptance A–G + voice/voiceover/tutorial/scripted/phases 2–16 + hardening + video upgrade + cpp styles + timeline panel + Piper provider)
 ├── docs/                 # health report, architecture, guides, status
 └── studio_data/          # runtime data (DB, projects) — git-ignored
 ```
@@ -102,7 +102,7 @@ $env:PYTHONIOENCODING="utf-8"
 $py = "..\YoungKushVideoStudio\.venv\Scripts\python.exe"
 
 & $py -m compileall -q zero processing studio.py     # syntax check
-& $py -m unittest discover -s tests -t .             # full suite (437 tests)
+& $py -m unittest discover -s tests -t .             # full suite (446 tests)
 & $py tools/run_ci.py                                 # local CI gate (compile + suite + ci-report.json)
 & $py studio.py tutorial                             # narrated tutorial video (self-produced)
 & $py studio.py doctor                               # toolchain + readiness
@@ -131,7 +131,11 @@ $py = "..\YoungKushVideoStudio\.venv\Scripts\python.exe"
 - Voice is offline and Windows-only: TTS uses installed SAPI system voices
   (`windows_sapi`; no voice cloning), STT uses faster-whisper with a cached
   model (`tiny.en` default; uncached models refuse unless
-  `ZERO_STT_ALLOW_DOWNLOAD=1`). Caption text can still be authored directly.
+  `ZERO_STT_ALLOW_DOWNLOAD=1`). An opt-in Piper neural TTS provider
+  (`piper_tts`) is wired in code only — it activates solely with a locally
+  installed piper binary + `.onnx` voice (`ZERO_PIPER_BIN` /
+  `ZERO_PIPER_VOICE`); ZERO never downloads either, and SAPI stays the
+  default. Caption text can still be authored directly.
 - The education/story studios supply **structure**, not facts. Every claim in
   an exported lesson must be sourced by the user.
 - CC-sourced shorts upscale 1920×1080 → 1080×1920; they are softer than the

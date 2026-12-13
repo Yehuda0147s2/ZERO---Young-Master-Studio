@@ -5,7 +5,7 @@ Last updated: 2026-12-13
 
 ## Summary
 
-ZERO 2.0 is **implemented, wired, and tested**: 446/446 tests pass, including
+ZERO 2.0 is **implemented, wired, and tested**: 452/452 tests pass, including
 a full end-to-end pipeline run with the 3D character verified inside the
 exported video, dedicated acceptance tests A–G (educational video, Shorts,
 music, character animation, architecture viz, multi-agent recovery, offline
@@ -334,10 +334,22 @@ container.
   `provider.tts = piper_tts`. `ZERO_PIPER_BIN`/`ZERO_PIPER_VOICE`
   documented in `.env.example` (drift-tested). Ollama likewise remains
   detection-only until explicitly approved/installed.
+- **Phase 21**: structured ``script`` option for ``kind="education"`` —
+  education plans keep their lesson task (supplied points/sources/scene
+  timing) and gain a script task; the video agent composes both
+  (scripted narration wins voiceover, captions and duration; education
+  remains the fallback and still supplies sources/structure), with
+  section cards and the publish approval gate unchanged.
+  ``narration_text``/``narration_audio`` remain short-only. Verified
+  end-to-end: a scripted lesson completes with presence PASS + quality
+  PASS. Same-session probes: Ollama still down on 127.0.0.1:11434;
+  faster-whisper ``base`` is not cached on this machine (only
+  ``tiny.en`` is), so the STT accuracy upgrade remains an explicit
+  download decision.
 
 ## Tests
 
-- **446 passed, 0 failed** (`unittest discover`): 90 legacy + 356 new.
+- **452 passed, 0 failed** (`unittest discover`): 90 legacy + 362 new.
 - Highlights: approval-gate restart, cycle rejection, retry-then-succeed,
   cancel during work, recovery requeue (no replay of completed work),
   provider offline refusal, overlay→validator PASS/FAIL pair, full short
@@ -438,16 +450,17 @@ Development: none beyond unittest (stdlib). No pip installs performed.
 
 ## Next task
 
-Phases 2–16 are complete on `zero-2.0.1-stabilization`. Remaining optional
+Phases 2–21 are complete on `zero-2.0.1-stabilization` (mirrored to
+`main`; GitHub Actions green on both branches). Remaining optional
 follow-ups (none required for the 2.0.1 release):
 
-1. First push to a remote also trials the GitHub Actions workflow (no
-   remote configured yet). The dashboard itself was browser-verified live
-   in the hardening slice above (all cards incl. Command Center populate,
-   SSE connects, zero console errors).
-2. Phase B neural TTS (Piper) — needs explicit go-ahead for a one-time
-   binary/voice install (disk is tight).
-3. Configure a local model (Ollama) to enable model story outlines
-   (probe first — currently down).
-4. Scripted structure for `kind="education"`; `ZERO_STT_MODEL=base` for
-   better STT accuracy (already cached).
+1. Phase B neural TTS (Piper) — provider code landed in Phase 20; a live
+   install (binary + voice) still needs explicit go-ahead for the
+   one-time download. Until then `piper_tts` reports unavailable honestly.
+2. Configure a local model (Ollama) to enable model story outlines
+   (probed 2026-12-13: no response from 127.0.0.1:11434; installing
+   Ollama + a model remains explicitly gated).
+3. `ZERO_STT_MODEL=base` for better STT accuracy — probed 2026-12-13:
+   `base` is NOT cached on this machine (only `tiny.en` is), so this
+   needs an explicit first-use download decision (~140 MB) via
+   `ZERO_STT_ALLOW_DOWNLOAD=1`.

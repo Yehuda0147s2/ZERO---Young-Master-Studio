@@ -193,9 +193,16 @@ class TestScriptPlan(unittest.TestCase):
             self.orch.plan("x", kind="short",
                            options={"script": SCRIPT, "narration_text": "hi"})
 
-    def test_script_rejected_for_non_short_kinds(self):
-        with self.assertRaises(ValidationError):
-            self.orch.plan("x", kind="education", options={"script": SCRIPT})
+    def test_script_allowed_for_education_rejected_elsewhere(self):
+        # Education accepts a structured script alongside its lesson task
+        # (Phase 21); narration_text stays short-only.
+        _, specs, _ = self.orch.plan("x", kind="education", options={"script": SCRIPT})
+        keys = [s.key for s in specs]
+        self.assertIn("education", keys)
+        self.assertIn("script", keys)
+        for kind in ("music", "architecture", "character", "custom"):
+            with self.assertRaises(ValidationError):
+                self.orch.plan("x", kind=kind, options={"script": SCRIPT})
 
 
 class TestCardsAndBackgrounds(unittest.TestCase):

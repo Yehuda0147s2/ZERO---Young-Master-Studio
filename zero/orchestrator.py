@@ -23,7 +23,7 @@ KINDS = ("short", "education", "music", "architecture", "character", "custom")
 
 DESCRIPTION = {
     "short": "Vertical character short with script, optional voiceover narration, music, titles, captions and QC.",
-    "education": "Lesson video with supplied facts, captions, character and QC.",
+    "education": "Lesson video with supplied facts, optional structured script narration, captions, character and QC.",
     "music": "Original sample-free music bed with provenance.",
     "architecture": "Orbiting architectural visualisation rendered from geometry.",
     "character": "Character pose sheet only.",
@@ -48,10 +48,11 @@ class ZeroOrchestrator:
         if kind not in KINDS:
             raise ValidationError(f"unknown plan kind {kind!r}; choose from {KINDS}")
         if options.get("script"):
-            if kind != "short":
+            if kind not in ("short", "education"):
                 raise ValidationError(
-                    "the structured 'script' option is only supported for kind='short'; "
-                    "use 'points' for education or speak/transcribe for ad-hoc narration")
+                    "the structured 'script' option is supported for kind='short' and "
+                    "kind='education'; use 'points' for a plain lesson or "
+                    "speak/transcribe for ad-hoc narration")
             if options.get("narration_text") or options.get("narration_audio"):
                 raise ValidationError(
                     "pass either 'script' or 'narration_text'/'narration_audio', not both")
@@ -172,8 +173,13 @@ class ZeroOrchestrator:
                     },
                 )
             )
-        else:
+        # Education keeps its lesson task; a structured 'script' additionally
+        # earns a script task whose narration the video agent prefers for
+        # voiceover, captions and duration (education stays the fallback and
+        # still supplies sources/structure). Shorts always get the script task.
+        if kind != "education" or options.get("script"):
             script_params: dict[str, Any] = {
+                "kind": kind,
                 "scenes": int(options.get("scenes") or 4),
                 "use_model": bool(options.get("use_model_script", False)),
             }
@@ -240,6 +246,8 @@ class ZeroOrchestrator:
         video_deps = ["timeline"]
         if kind == "education":
             video_deps.append("education")
+            if options.get("script"):
+                video_deps.append("script")
         else:
             video_deps.append("script")
         if wants_music:
@@ -266,12 +274,16 @@ class ZeroOrchestrator:
                 params={"samples": int(options.get("character_samples") or 4)},
             )
         )
+        if kind == "education":
+            thumbnail_deps = ("education", "script") if options.get("script") else ("education",)
+        else:
+            thumbnail_deps = ("script",)
         specs.append(
             TaskSpec(
                 key="thumbnail",
                 agent="thumbnail",
                 name="Create thumbnail",
-                depends_on=("script",) if kind != "education" else ("education",),
+                depends_on=thumbnail_deps,
                 params={},
             )
         )

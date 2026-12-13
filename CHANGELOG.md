@@ -1,5 +1,32 @@
 # Changelog
 
+## 2.0.1 — Scripted education structure (Phase 21, 2026-12-13)
+
+Same branch (`zero-2.0.1-stabilization`); ``main`` fast-forwarded to
+match after CI goes green there too.
+
+- **Structured script for lessons** (`zero/orchestrator.py`): the
+  ``script`` option is now accepted for ``kind="education"`` in addition
+  to ``kind="short"``. Education plans keep their lesson task (supplied
+  ``points``/``sources``/``scene_seconds``) and gain a script task; the
+  video task depends on both, so the existing video agent composition
+  applies — scripted narration supplies voiceover, heard captions,
+  duration and section cards, while education remains the fallback and
+  still supplies sources/structure. The thumbnail depends on both, and
+  the publish approval gate is unchanged. ``narration_text`` /
+  ``narration_audio`` remain short-only, and ``script`` stays rejected
+  for music/architecture/character/custom kinds.
+- **Tests**: ``tests/test_zero_phase21.py`` — 6 tests (plan shape +
+  contract validity, unchanged unscripted education plan, short-only
+  narration guards, other-kind rejections, and a skip-aware end-to-end
+  scripted lesson asserting presence PASS + quality PASS); the pinned
+  rejection test in ``tests/test_zero_scripted.py`` flipped to the new
+  education-allowed behaviour. Full suite: 452.
+- **Probes (no downloads)**: Ollama still unreachable on
+  127.0.0.1:11434; faster-whisper ``base`` is not cached on this machine
+  (only ``tiny.en``), correcting the earlier status note — both remain
+  explicit-gate install decisions, recorded in ``docs/PROJECT_STATUS.md``.
+
 ## 2.0.1 — Piper TTS provider, code only (Phase 20, 2026-12-13)
 
 Same branch (`zero-2.0.1-stabilization`); ``main`` fast-forwarded to

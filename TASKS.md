@@ -91,5 +91,20 @@ phase's tests pass; Phases 3–16 stay untouched until Phase 2 is verified.
 - [x] **Phase 16 — End-to-end testing & release**: `zero/release_check.py`
   readiness gate (version/SBOM/13+13/doctor/DB/CLI/web/CI checks, warnings
   for dirty tree, optional perf budgets); studio + CLI `release-check` +
-  web surfaces. 5 regression tests; full suite 401 passing. Phases 2–16
+  web surfaces. 5 regression tests; full suite 401 passing. Phases 2-16
   complete.
+- [x] **Phase 19 - Production Timeline dashboard panel**: read-only
+  dashboard card over the Phase 7 shared-timeline API (project/workflow
+  selectors, edit-track bars, validation problems, stages with live
+  states, Save snapshot). 7 regression tests; full suite 437 passing.
+  GitHub Actions trialed in the same window and taken green on both
+  branches (packaging `dynamic=["version"]` fix + two
+  environment-honest tests).
+- [x] **Phase 20 - Piper TTS provider (code only)**: opt-in `piper_tts`
+  provider that activates only with a locally installed piper binary +
+  `.onnx` voice (`ZERO_PIPER_BIN`/`ZERO_PIPER_VOICE`); no downloads,
+  SAPI remains the default. 9 regression tests; full suite 446 passing.
+- [x] **Phase 21 - Scripted education**: structured `script` option for
+  `kind="education"` — lesson task plus script task composed by the
+  video agent (narration wins voiceover/captions/duration); verified
+  end-to-end. 6 regression tests; full suite 452 passing.

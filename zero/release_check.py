@@ -32,7 +32,8 @@ _CRITICAL_ROUTES = (
     "/api/health", "/api/doctor", "/api/providers/registry",
     "/api/render-backends", "/api/video-styles",
     "/api/command-center", "/api/performance", "/api/release-check",
-    "/api/projects", "/api/workflows", "/api/pending-approvals",
+    "/api/projects", "/api/projects/<project_id>/shared-timeline",
+    "/api/workflows", "/api/pending-approvals",
     "/dashboard.css", "/dashboard.js",
 )
 

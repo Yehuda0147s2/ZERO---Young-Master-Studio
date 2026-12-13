@@ -1,5 +1,31 @@
 # Changelog
 
+## 2.0.1 — Production Timeline dashboard panel (Phase 19, 2026-12-13)
+
+Same branch (`zero-2.0.1-stabilization`); ``main`` fast-forwarded to
+match after CI went green there too.
+
+- **Timeline panel** (`zero/web/app.py`): new full-width dashboard card
+  over the existing Phase 7 API — project selector (auto-populated and
+  auto-loaded), optional workflow ID, edit-track duration bars,
+  validation problems, production stages with live status pills and
+  approval-gate markers, and brief blockers. ``Save snapshot`` POSTs to
+  the existing route and persists ``production_timeline.json``.
+  Rendering follows the hardened dashboard patterns (``data-action``
+  dispatch, ``esc()`` on every interpolated value, no inline handlers).
+- **Release gate**: ``/api/projects/<project_id>/shared-timeline``
+  added to the critical routes in ``zero/release_check.py``.
+- **CI trial fixes** (same release window): ``pyproject.toml`` now
+  declares ``dynamic = ["version"]``; ``test_config`` resolves expected
+  paths (8.3 short names on runners) and the STT-refusal test accepts
+  "not installed" when faster-whisper is absent. GitHub Actions went
+  fail → fail → **green** on the stabilization branch (twice), then
+  green on ``main`` after the fast-forward merge.
+- **Tests**: `tests/test_zero_phase19.py` — 7 tests (panel hooks, JS
+  wiring + no-inline-handlers, stage building, empty-brief validity,
+  snapshot persistence, 404 mapping, critical-route listing).
+  Full suite: 437.
+
 ## 2.0.1 — cpp-3d-styles port + render backends (2026-12-13)
 
 Same branch (`zero-2.0.1-stabilization`). External sources studied:

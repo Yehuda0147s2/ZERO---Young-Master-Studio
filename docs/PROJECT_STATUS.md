@@ -5,7 +5,7 @@ Last updated: 2026-12-13
 
 ## Summary
 
-ZERO 2.0 is **implemented, wired, and tested**: 430/430 tests pass, including
+ZERO 2.0 is **implemented, wired, and tested**: 437/437 tests pass, including
 a full end-to-end pipeline run with the 3D character verified inside the
 exported video, dedicated acceptance tests A–G (educational video, Shorts,
 music, character animation, architecture viz, multi-agent recovery, offline
@@ -314,10 +314,21 @@ container.
   CLI `approve`/`resume` wait for the restarted runner to settle
   (previously the daemon thread died when the CLI closed the DB,
   stranding the workflow in RUNNING/Pending).
+- **Phase 19**: Production Timeline dashboard panel over the Phase 7
+  shared-timeline API — project (and optional workflow) selectors,
+  read-only edit-track bars + validation problems + production stages
+  with live states and approval gates, and a Save-snapshot action
+  persisting `production_timeline.json`. Wired via the hardened
+  `data-action` dispatch with escaped rendering; the shared-timeline
+  route joined the release-check critical routes. First GitHub Actions
+  runs also landed in this period: packaging `dynamic = ["version"]`
+  fix plus two environment-honest tests took CI from fail → fail → green
+  on the stabilization branch, reproduced green on re-run, and green on
+  `main` after fast-forwarding it to `cc21e74`.
 
 ## Tests
 
-- **430 passed, 0 failed** (`unittest discover`): 90 legacy + 340 new.
+- **437 passed, 0 failed** (`unittest discover`): 90 legacy + 347 new.
 - Highlights: approval-gate restart, cycle rejection, retry-then-succeed,
   cancel during work, recovery requeue (no replay of completed work),
   provider offline refusal, overlay→validator PASS/FAIL pair, full short

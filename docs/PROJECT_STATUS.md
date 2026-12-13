@@ -5,7 +5,7 @@ Last updated: 2026-12-13
 
 ## Summary
 
-ZERO 2.0 is **implemented, wired, and tested**: 452/452 tests pass, including
+ZERO 2.0 is **implemented, wired, and tested**: 458/458 tests pass, including
 a full end-to-end pipeline run with the 3D character verified inside the
 exported video, dedicated acceptance tests A–G (educational video, Shorts,
 music, character animation, architecture viz, multi-agent recovery, offline
@@ -346,10 +346,16 @@ container.
   faster-whisper ``base`` is not cached on this machine (only
   ``tiny.en`` is), so the STT accuracy upgrade remains an explicit
   download decision.
+- **Phase 22**: Release Check + Performance dashboard cards over the
+  existing Phase 15/16 read-only endpoints — auto-loaded beside the
+  Command Center (performance at ``repeats=1``), escaped rendering,
+  refresh buttons. No new API surface: both routes were already
+  release-gate critical; the cards make the go/no-go verdict and budget
+  margins visible where the operator already works.
 
 ## Tests
 
-- **452 passed, 0 failed** (`unittest discover`): 90 legacy + 362 new.
+- **458 passed, 0 failed** (`unittest discover`): 90 legacy + 368 new.
 - Highlights: approval-gate restart, cycle rejection, retry-then-succeed,
   cancel during work, recovery requeue (no replay of completed work),
   provider offline refusal, overlay→validator PASS/FAIL pair, full short
@@ -450,7 +456,7 @@ Development: none beyond unittest (stdlib). No pip installs performed.
 
 ## Next task
 
-Phases 2–21 are complete on `zero-2.0.1-stabilization` (mirrored to
+Phases 2–22 are complete on `zero-2.0.1-stabilization` (mirrored to
 `main`; GitHub Actions green on both branches). Remaining optional
 follow-ups (none required for the 2.0.1 release):
 

@@ -108,3 +108,6 @@ phase's tests pass; Phases 3–16 stay untouched until Phase 2 is verified.
   `kind="education"` — lesson task plus script task composed by the
   video agent (narration wins voiceover/captions/duration); verified
   end-to-end. 6 regression tests; full suite 452 passing.
+- [x] **Phase 22 - Operator dashboard cards**: Release Check +
+  Performance cards over the existing Phase 15/16 endpoints (auto-loaded,
+  escaped, refreshable). 6 regression tests; full suite 458 passing.

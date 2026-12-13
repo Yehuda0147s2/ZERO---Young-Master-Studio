@@ -1,5 +1,24 @@
 # Changelog
 
+## 2.0.1 — Operator dashboard cards: release check + performance (Phase 22, 2026-12-14)
+
+Same branch (`zero-2.0.1-stabilization`); ``main`` fast-forwarded to
+match after CI goes green there too.
+
+- **Release Check card** (`zero/web/app.py`): the Phase 16 readiness
+  gate now renders on the dashboard — ready/blocked verdict pill, every
+  check with its detail and required/optional marker, and required
+  failures called out. Refresh re-runs the gate.
+- **Performance card**: the Phase 15 timed operations render with
+  median-vs-budget margins and ok/failed pills (measured at
+  ``repeats=1`` on load to keep the page light). Both cards auto-load
+  beside the Command Center and follow the hardened patterns
+  (``data-action`` dispatch, ``esc()`` everywhere, no inline handlers).
+  No new API surface — both routes were already release-gate critical.
+- **Tests**: ``tests/test_zero_phase22.py`` — 6 tests (card hooks, JS
+  wiring + no-inline-handlers, release-check shape + performance param,
+  performance shape, critical-route listing). Full suite: 458.
+
 ## 2.0.1 — Scripted education structure (Phase 21, 2026-12-13)
 
 Same branch (`zero-2.0.1-stabilization`); ``main`` fast-forwarded to

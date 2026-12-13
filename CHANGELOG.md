@@ -1,5 +1,28 @@
 # Changelog
 
+## 2.0.1 — Video quality upgrade (2026-12-13)
+
+Same branch (`zero-2.0.1-stabilization`).
+
+- **Higher-quality deliverable encodes**: first encode CRF 20 → 18
+  (``zero/render_video.py``, preset stays ``medium`` — at fixed CRF,
+  ``slow`` mainly shrinks files at several times the encode cost), and the
+  character overlay (``zero/compositor.py``) is now a near-transparent
+  CRF 16 pass with audio stream-copy (``audio_bitrate="copy"`` default; no
+  second AAC generation) and ``+faststart``. Scene encodes
+  (``zero/scene3d.py``) aligned to CRF 18.
+- **Poster frames on every export**: ``zero/core/media.py`` gains
+  ``extract_poster()`` / ``poster_timestamp()``; ``render_short``,
+  ``overlay_character``, and scene ``encode_frames`` each write a
+  ``<stem>.poster.png`` beside the video (best-effort) and report it.
+- **Spec validation**: ``ShortSpec`` and scene encodes reject out-of-range
+  CRF/fps, unknown presets, and odd/degenerate dimensions before FFmpeg.
+- **Tests**: ``tests/test_zero_video_upgrade.py`` — 6 tests (defaults,
+  validation, poster PNG, audio-copy + faststart + presence PASS on the
+  upgraded composite, scene encode). Phase 9 spec expectation updated to
+  CRF 18. Character validator still PASSes on composites and FAILs on
+  bare source. Full suite: 413.
+
 ## 2.0.1 — Post-release hardening: dashboard CSP (2026-12-12)
 
 Same branch (`zero-2.0.1-stabilization`).

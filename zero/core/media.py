@@ -101,6 +101,29 @@ def probe(path: Path | str) -> dict[str, Any]:
     return result
 
 
+def extract_poster(video: Path | str, out_path: Path | str,
+                   timestamp: float = 1.0) -> Path:
+    """Extract one PNG poster frame from ``video`` at ``timestamp`` seconds."""
+    target = Path(out_path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    cmd = [
+        ffmpeg_path(), "-y", "-hide_banner", "-loglevel", "error",
+        "-ss", f"{max(0.0, float(timestamp)):.3f}", "-i", str(video),
+        "-frames:v", "1", str(target),
+    ]
+    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
+    if proc.returncode != 0 or not target.is_file():
+        tail = (proc.stderr or "ffmpeg poster extraction failed").strip().splitlines()[-1]
+        raise RuntimeError(f"poster extraction failed: {tail}")
+    return target
+
+
+def poster_timestamp(duration: float) -> float:
+    """A representative in-clip moment for a poster: a quarter in, clamped."""
+    span = max(0.0, float(duration))
+    return min(max(span * 0.25, 0.05), max(span - 0.05, 0.05))
+
+
 def sha256_file(path: Path | str, chunk: int = 1 << 20) -> str:
     import hashlib
 

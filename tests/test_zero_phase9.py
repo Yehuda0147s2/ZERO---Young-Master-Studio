@@ -69,7 +69,7 @@ class TestShortsPreflight(_EnvScrubTestCase):
         report = self.studio.shorts_preflight(self.pid, "make a short")
         self.assertEqual(report["spec"],
                          {"width": 1080, "height": 1920, "fps": 30,
-                          "crf": 20, "preset": "medium", "crop": "center"})
+                          "crf": 18, "preset": "medium", "crop": "center"})
         self.assertTrue(report["output_name"].endswith(".mp4"))
         self.assertIn("make-a-short", report["output_name"])
         checks = {c["check"]: c for c in report["checks"]}

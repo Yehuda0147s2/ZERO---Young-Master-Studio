@@ -55,7 +55,7 @@ ZERO/
 │   ├── agents/           #   13 specialist agents (thin adapters over studios)
 │   └── web/              #   Flask dashboard + JSON API + SSE events
 ├── sources/clips.yaml    # 1.x CC-licensed clip list (unchanged)
-├── tests/                # unittest suites (407 tests, incl. acceptance A–G + voice/voiceover/tutorial/scripted/phases 2–16 + hardening)
+├── tests/                # unittest suites (413 tests, incl. acceptance A–G + voice/voiceover/tutorial/scripted/phases 2–16 + hardening + video upgrade)
 ├── docs/                 # health report, architecture, guides, status
 └── studio_data/          # runtime data (DB, projects) — git-ignored
 ```
@@ -84,7 +84,10 @@ ZERO/
   a bad agent cannot scribble over project metadata.
 - Character default placement: centred horizontally, feet above the caption
   band (`zero/compositor.py:default_region`).
-- Render defaults: 1080×1920, 30 fps, libx264 CRF 20 preset medium, AAC 192k.
+- Render defaults: 1080×1920, 30 fps, libx264 CRF 18 preset medium, AAC 192k
+  (first encode); the character overlay is a near-transparent CRF 16 pass
+  with audio stream-copy and `+faststart`, and every export writes a
+  `<stem>.poster.png` frame beside the video.
 - All new JSON documents go through `write_json` (allowlist). Schema changes
   go through `MIGRATIONS` in `zero/core/db.py` — append, never edit history.
 - Branding on major surfaces: `ZERO — YOUNG MASTER 3D STUDIO` /
@@ -99,7 +102,7 @@ $env:PYTHONIOENCODING="utf-8"
 $py = "..\YoungKushVideoStudio\.venv\Scripts\python.exe"
 
 & $py -m compileall -q zero processing studio.py     # syntax check
-& $py -m unittest discover -s tests -t .             # full suite (407 tests)
+& $py -m unittest discover -s tests -t .             # full suite (413 tests)
 & $py tools/run_ci.py                                 # local CI gate (compile + suite + ci-report.json)
 & $py studio.py tutorial                             # narrated tutorial video (self-produced)
 & $py studio.py doctor                               # toolchain + readiness

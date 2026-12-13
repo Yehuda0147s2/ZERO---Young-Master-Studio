@@ -1,11 +1,11 @@
 # Project Status — ZERO 2.0
 
 **ZERO — YOUNG MASTER 3D STUDIO** · Created under YoungKush Studio M.A.
-Last updated: 2026-12-12
+Last updated: 2026-12-13
 
 ## Summary
 
-ZERO 2.0 is **implemented, wired, and tested**: 407/407 tests pass, including
+ZERO 2.0 is **implemented, wired, and tested**: 413/413 tests pass, including
 a full end-to-end pipeline run with the 3D character verified inside the
 exported video, dedicated acceptance tests A–G (educational video, Shorts,
 music, character animation, architecture viz, multi-agent recovery, offline
@@ -275,10 +275,21 @@ container.
   routes joined the release-check critical routes. Verified in a live
   browser: all cards populate, SSE connects, zero console errors, zero
   inline handlers/styles in the DOM.
+- **Video quality upgrade (2026-12-13, same branch)**: deliverable encodes
+  upgraded end to end — first encode CRF 20 → 18 (`ShortSpec`, preset stays
+  `medium`; at fixed CRF `slow` mostly shrinks files at several times the
+  cost), character overlay CRF 20 → 16 near-transparent pass with audio
+  stream-copy (no second AAC generation loss) and `+faststart`, scene
+  encodes (`zero/scene3d.py`) aligned to CRF 18 with poster extraction,
+  spec validation (CRF/preset/fps/dimensions), and a `<stem>.poster.png`
+  frame extracted from every short, composite, and scene export
+  (`zero/core/media.py: extract_poster`/`poster_timestamp`). The exported-
+  pixel character validator still PASSes on upgraded composites and FAILs
+  on the bare source.
 
 ## Tests
 
-- **407 passed, 0 failed** (`unittest discover`): 90 legacy + 317 new.
+- **413 passed, 0 failed** (`unittest discover`): 90 legacy + 323 new.
 - Highlights: approval-gate restart, cycle rejection, retry-then-succeed,
   cancel during work, recovery requeue (no replay of completed work),
   provider offline refusal, overlay→validator PASS/FAIL pair, full short
@@ -343,7 +354,10 @@ container.
   repo, honest failures on a fake root, CLI/web surfaces), and hardening
   tests in `tests/test_zero_phase17.py` (CSP without inline allowances,
   external dashboard assets, token meta escaping) — the dashboard was also
-  browser-verified live (cards populate, SSE connects, zero console errors).
+  browser-verified live (cards populate, SSE connects, zero console errors) —
+  and video-upgrade tests in `tests/test_zero_video_upgrade.py` (deliverable
+  defaults, spec validation, poster extraction/PNG check, audio-copy overlay
+  with faststart `moov` ordering and presence PASS, scene-encode defaults).
 
 ## Known bugs / limitations
 

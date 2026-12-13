@@ -23,7 +23,7 @@ from typing import Any
 import numpy as np
 from PIL import Image
 
-from .core.media import ffmpeg_path, probe
+from .core.media import extract_poster, ffmpeg_path, poster_timestamp, probe
 
 
 def default_region(width: int, height: int, sprite: tuple[int, int]) -> tuple[int, int, int, int]:
@@ -59,12 +59,19 @@ def overlay_character(
     out_path: Path | str,
     *,
     fps: int = 30,
-    crf: int = 20,
+    # Near-transparent second-generation encode: the source short was already
+    # encoded once (CRF 18), so this final pass must not compound the loss.
+    crf: int = 16,
     preset: str = "medium",
     region: tuple[int, int, int, int] | None = None,
-    audio_bitrate: str = "192k",
+    audio_bitrate: str = "copy",
 ) -> dict[str, Any]:
-    """Composite the character onto ``video`` and return a composition manifest."""
+    """Composite the character onto ``video`` and return a composition manifest.
+
+    Audio is stream-copied by default (``audio_bitrate="copy"``): the overlay
+    changes only video, so re-encoding AAC would be pure generation loss.
+    Pass a bitrate like ``"192k"`` to re-encode instead.
+    """
     source = Path(video)
     sprite_root = Path(sprite_dir)
     manifest_path = sprite_root / "character.json"
@@ -95,6 +102,8 @@ def overlay_character(
     with tempfile.TemporaryDirectory(prefix="zero-overlay-") as tmp:
         work = Path(tmp)
         sequence, pattern = _sequence_dir(pose_paths, total_frames, work)
+        audio_args = (["-c:a", "copy"] if audio_bitrate == "copy"
+                      else ["-c:a", "aac", "-b:a", audio_bitrate])
         cmd = [
             ffmpeg_path(), "-y", "-hide_banner", "-loglevel", "error",
             "-i", str(source),
@@ -105,7 +114,8 @@ def overlay_character(
             "-map", "[v]", "-map", "0:a?",
             "-r", str(fps),
             "-c:v", "libx264", "-preset", preset, "-crf", str(crf),
-            "-c:a", "aac", "-b:a", audio_bitrate,
+            *audio_args,
+            "-movflags", "+faststart",
             str(target),
         ]
         proc = subprocess.run(cmd, capture_output=True, text=True, timeout=1800)
@@ -115,16 +125,30 @@ def overlay_character(
             )
         del sequence
 
+    # Poster from the FINAL composite (character included), best-effort.
+    poster_path: str | None = None
+    try:
+        poster = extract_poster(
+            target, target.with_name(target.stem + ".poster.png"),
+            timestamp=poster_timestamp(duration))
+        poster_path = str(poster)
+    except Exception:  # noqa: BLE001 - poster is decoration, video is the deliverable
+        poster_path = None
+
     composition = {
         "output": str(target),
         "source": str(source),
         "fps": fps,
+        "crf": crf,
+        "preset": preset,
+        "audio": audio_bitrate,
         "region": [x, y, w, h],
         "sprite_dir": str(sprite_root),
         "sprite_frames": len(pose_paths),
         "sprite_size": [sprite_w, sprite_h],
         "total_frames": total_frames,
         "duration": round(duration, 3),
+        "poster_frame": poster_path,
     }
     write_composition(target.parent / "character_overlay.json", composition)
 

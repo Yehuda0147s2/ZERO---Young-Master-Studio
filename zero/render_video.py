@@ -18,9 +18,11 @@ from processing.config import Config
 from processing.editor import render_title_png
 from processing.subtitles import Caption, to_ass, write_srt
 
-from .core.media import ffmpeg_path, probe
+from .core.media import extract_poster, ffmpeg_path, poster_timestamp, probe
 
 CROP_MODES = {"center", "left", "right", "position"}
+X264_PRESETS = {"ultrafast", "superfast", "veryfast", "faster", "fast",
+                "medium", "slow", "slower", "veryslow", "placebo"}
 
 
 @dataclass
@@ -34,7 +36,13 @@ class ShortSpec:
     width: int = 1080
     height: int = 1920
     fps: int = 30
-    crf: int = 20
+    # Deliverable-grade first encode (upgraded from CRF 20): visibly cleaner
+    # captions, gradients and character edges, especially after the
+    # compositor's second encode. Preset stays ``medium`` — at a fixed CRF,
+    # ``slow`` mainly shrinks files at several times the encode cost (a full
+    # 1080x1920 tutorial encode dominated the test suite at ``slow``).
+    # Draft/test renders pass ultrafast explicitly.
+    crf: int = 18
     preset: str = "medium"
     crop: str = "center"
     position: float = 0.5
@@ -189,6 +197,15 @@ def render_short(source: Path | str, out_path: Path | str, spec: ShortSpec) -> d
         raise ValueError("duration must be greater than zero")
     if spec.crop not in CROP_MODES:
         raise ValueError(f"crop must be one of {sorted(CROP_MODES)}")
+    if isinstance(spec.crf, bool) or not isinstance(spec.crf, int) or not (0 <= spec.crf <= 51):
+        raise ValueError("crf must be an integer between 0 and 51")
+    if spec.preset not in X264_PRESETS:
+        raise ValueError(f"preset must be one of {sorted(X264_PRESETS)}")
+    if isinstance(spec.fps, bool) or not isinstance(spec.fps, int) or not (1 <= spec.fps <= 120):
+        raise ValueError("fps must be an integer between 1 and 120")
+    if (spec.width <= 0 or spec.height <= 0
+            or spec.width % 2 or spec.height % 2):
+        raise ValueError("width/height must be positive even integers (yuv420p)")
     info = probe(src)
     if not info["ok"] or not info["has_video"]:
         raise ValueError(f"source is not a readable video: {src}")
@@ -309,10 +326,20 @@ def render_short(source: Path | str, out_path: Path | str, spec: ShortSpec) -> d
     result = probe(target)
     expected = spec.duration
     tolerance = max(0.35, expected * 0.06)
+    # Poster frame beside the export (best-effort: never fails a good render).
+    poster_path: str | None = None
+    try:
+        poster = extract_poster(
+            target, target.with_name(target.stem + ".poster.png"),
+            timestamp=poster_timestamp(float(result["duration"])))
+        poster_path = str(poster)
+    except Exception:  # noqa: BLE001 - poster is decoration, video is the deliverable
+        poster_path = None
     return {
         "output": str(target),
         "spec": spec.to_dict(),
         "media": result,
+        "poster_frame": poster_path,
         "duration_ok": abs(result["duration"] - expected) <= tolerance,
         "resolution_ok": (result["width"], result["height"]) == (spec.width, spec.height),
         "expected_duration": round(expected, 3),

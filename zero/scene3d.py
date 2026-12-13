@@ -15,8 +15,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from .core.media import ffmpeg_path
+from .core.media import extract_poster, ffmpeg_path, poster_timestamp, probe
 from .render3d import Camera, Mesh, Renderer, box
+
+X264_PRESETS = {"ultrafast", "superfast", "veryfast", "faster", "fast",
+                "medium", "slow", "slower", "veryslow", "placebo"}
 
 Color = tuple[int, int, int]
 
@@ -168,12 +171,19 @@ def encode_frames(
     out_path: Path | str,
     *,
     fps: int = 30,
-    crf: int = 20,
+    # Deliverable-grade defaults, matching the ShortSpec upgrade (was CRF 20).
+    crf: int = 18,
     preset: str = "medium",
 ) -> dict[str, Any]:
-    """Encode a rendered PNG sequence into an MP4."""
+    """Encode a rendered PNG sequence into an MP4 (faststart + poster frame)."""
     if not frame_paths:
         raise ValueError("no frames to encode")
+    if isinstance(crf, bool) or not isinstance(crf, int) or not (0 <= crf <= 51):
+        raise ValueError("crf must be an integer between 0 and 51")
+    if preset not in X264_PRESETS:
+        raise ValueError(f"preset must be one of {sorted(X264_PRESETS)}")
+    if isinstance(fps, bool) or not isinstance(fps, int) or not (1 <= fps <= 120):
+        raise ValueError("fps must be an integer between 1 and 120")
     target = Path(out_path)
     target.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="zero-scene-") as tmp:
@@ -190,4 +200,20 @@ def encode_frames(
         if proc.returncode != 0:
             tail = (proc.stderr or "encode failed").strip().splitlines()[-1]
             raise RuntimeError(f"scene encode failed: {tail}")
-    return {"output": str(target), "frames": len(frame_paths), "fps": fps}
+    poster_path: str | None = None
+    try:
+        duration = float(probe(target)["duration"])
+        poster = extract_poster(
+            target, target.with_name(target.stem + ".poster.png"),
+            timestamp=poster_timestamp(duration))
+        poster_path = str(poster)
+    except Exception:  # noqa: BLE001 - poster is decoration, video is the deliverable
+        poster_path = None
+    return {
+        "output": str(target),
+        "frames": len(frame_paths),
+        "fps": fps,
+        "crf": crf,
+        "preset": preset,
+        "poster_frame": poster_path,
+    }

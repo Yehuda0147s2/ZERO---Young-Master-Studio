@@ -64,6 +64,26 @@ class TestStylePresets(unittest.TestCase):
             self.assertEqual(_preset_name(styled), name)
         self.assertEqual(_preset_name(final), "final")
 
+    def test_character_kind_plan_carries_quality_option(self):
+        # Regression: the kind="character" plan branch used to drop
+        # character_quality, so `--kind character` silently rendered
+        # "final" whatever preset the user asked for.
+        from zero.core.config import ZeroConfig
+        from zero.orchestrator import ZeroOrchestrator
+        from zero.providers import ZeroModelManager
+
+        with tempfile.TemporaryDirectory() as tmp:
+            orch = ZeroOrchestrator(
+                ZeroModelManager(ZeroConfig.load(Path(tmp))))
+            self._assert_character_plan(orch)
+
+    def _assert_character_plan(self, orch) -> None:
+        _, specs, _ = orch.plan("hero", kind="character",
+                                options={"character_quality": "wet_night"})
+        self.assertEqual(specs[0].params["quality"], "wet_night")
+        _, specs, _ = orch.plan("hero", kind="character")
+        self.assertEqual(specs[0].params["quality"], "final")
+
     def test_unknown_quality_lists_all_choices(self):
         with self.assertRaises(ValueError) as ctx:
             quality_spec(CharacterSpec(), "neon")

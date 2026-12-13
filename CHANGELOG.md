@@ -21,10 +21,17 @@ petergpt/cpp-3d-styles (Code to Video (C++) skill) and voyager-so/vork.
   recommended backend. Surfaces: `render-backends` / `video-styles` CLI,
   `GET /api/render-backends` / `/api/video-styles`, release-check critical
   CLI/routes.
-- **Tests**: `tests/test_zero_phase18.py` — 14 tests (preset registration
+- **Follow-up fix**: ``kind="character"`` orchestrator plans now pass
+  ``character_quality`` through to the character task (previously
+  dropped, so character-kind runs silently used ``final``). Verified
+  live: real ``wet_night`` / ``wet_enamel`` character workflows whose
+  on-disk sprites match regenerated poses pixel-for-pixel, and whose
+  exported composites PASS the presence validator.
+- **Tests**: `tests/test_zero_phase18.py` — 15 tests (preset registration
   and default-pinning, deterministic/distinct styled renders, styled
   presence validator PASS on export / FAIL on source, palette bars
-  check, backend honesty vs PATH, CLI/web/studio surfaces). Full suite: 427.
+  check, backend honesty vs PATH, CLI/web/studio surfaces, character-kind
+  quality wiring). Full suite: 428.
 
 ## 2.0.1 — Video quality upgrade (2026-12-13)
 

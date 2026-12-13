@@ -5,7 +5,7 @@ Last updated: 2026-12-13
 
 ## Summary
 
-ZERO 2.0 is **implemented, wired, and tested**: 427/427 tests pass, including
+ZERO 2.0 is **implemented, wired, and tested**: 428/428 tests pass, including
 a full end-to-end pipeline run with the 3D character verified inside the
 exported video, dedicated acceptance tests A–G (educational video, Shorts,
 music, character animation, architecture viz, multi-agent recovery, offline
@@ -301,10 +301,16 @@ container.
   Iris Xe is not a supported Vork Windows target); surfaced via
   `studio.py render-backends` / `video-styles`, `GET
   /api/render-backends` / `/api/video-styles`, and the release check.
+  Follow-up fix: `kind="character"` plans now pass `character_quality`
+  through (previously dropped, silently rendering `final`); verified
+  live with real `wet_night`/`wet_enamel` character workflows
+  (projects `prj_80776c6321` / `prj_9894fb403e`) whose sprites match
+  regenerated poses pixel-for-pixel and whose composites PASS the
+  presence validator (worst-match 0.908 / 0.912).
 
 ## Tests
 
-- **427 passed, 0 failed** (`unittest discover`): 90 legacy + 337 new.
+- **428 passed, 0 failed** (`unittest discover`): 90 legacy + 338 new.
 - Highlights: approval-gate restart, cycle rejection, retry-then-succeed,
   cancel during work, recovery requeue (no replay of completed work),
   provider offline refusal, overlay→validator PASS/FAIL pair, full short

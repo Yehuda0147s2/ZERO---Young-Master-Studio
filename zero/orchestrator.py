@@ -98,6 +98,7 @@ class ZeroOrchestrator:
                     params={
                         "frames": int(options.get("frames") or 30),
                         "spec": options.get("character") or {},
+                        "quality": str(options.get("character_quality") or "final"),
                     },
                 )
             ]

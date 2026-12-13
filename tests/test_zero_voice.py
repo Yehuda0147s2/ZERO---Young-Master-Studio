@@ -7,6 +7,7 @@ available on this machine — a Windows box with SAPI voices and the cached
 """
 from __future__ import annotations
 
+import importlib.util
 import sys
 import tempfile
 import unittest
@@ -80,7 +81,13 @@ class TestVoiceRegistration(unittest.TestCase):
         provider = FasterWhisperProvider(model="definitely-not-cached-xyz")
         status = provider.status()
         self.assertFalse(status.available)
-        self.assertIn("not cached", status.detail)
+        # With the library installed the refusal is about the uncached
+        # model; without it (CI) the provider reports the missing
+        # library instead. Either way it must refuse honestly.
+        if importlib.util.find_spec("faster_whisper") is None:
+            self.assertIn("not installed", status.detail)
+        else:
+            self.assertIn("not cached", status.detail)
 
     def test_transcribe_refuses_without_stt_provider(self):
         self.mgr.providers = [p for p in self.mgr.providers if p.id != "faster_whisper"]

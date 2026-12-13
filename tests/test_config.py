@@ -111,7 +111,10 @@ class ClipValidationTests(unittest.TestCase):
         )
         self.assertEqual(errors, [])
         self.assertIsNotNone(clip)
-        self.assertEqual(clip.local_file, self.root / "missing.mp4")
+        # clip.local_file comes from Config.resolve(), which expands
+        # Windows 8.3 short names (e.g. RUNNER~1 -> runneradmin) that
+        # TemporaryDirectory paths may contain on CI runners.
+        self.assertEqual(clip.local_file, (self.root / "missing.mp4").resolve())
 
     def test_bad_time_ranges(self):
         _, errors, _ = self.validate({**BASE, "start": "00:00:05", "end": "00:00:05"})

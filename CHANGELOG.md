@@ -39,7 +39,14 @@ petergpt/cpp-3d-styles (Code to Video (C++) skill) and voyager-so/vork.
   version but not ``project.dynamic = ["version"]`` (PEP 621), so the
   build was rejected. Fixed and regression-tested; wheel builds to
   ``zero_young_master_studio-2.0.1`` and the installed ``zero-studio``
-  console script passes ``version``/``doctor`` in a clean venv.
+  console script passes ``version``/``doctor`` in a clean venv. The
+  next CI run exposed two environment-coupled tests, both fixed:
+  ``test_local_file_allowed_when_not_checking_files`` compared
+  unresolved paths (``RUNNER~1`` 8.3 short names on runners vs the
+  resolved ``runneradmin`` form), and
+  ``test_uncached_stt_model_reports_unavailable`` assumed
+  faster-whisper was installed (CI reports "not installed" instead of
+  "not cached").
 - **Tests**: `tests/test_zero_phase18.py` — 16 tests (preset registration
   and default-pinning, deterministic/distinct styled renders, styled
   presence validator PASS on export / FAIL on source, palette bars

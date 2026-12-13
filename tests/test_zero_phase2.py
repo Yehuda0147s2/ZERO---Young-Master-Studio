@@ -35,6 +35,12 @@ class TestPackaging(unittest.TestCase):
         dynamic = data["tool"]["setuptools"]["dynamic"]["version"]
         self.assertEqual(dynamic.get("attr"), "zero.VERSION")
         self.assertEqual(VERSION, "2.0.1")
+        # PEP 621: a version supplied dynamically must be declared in
+        # [project].dynamic, otherwise setuptools/pip reject the build
+        # ("project.version field is neither set nor present in the
+        # project.dynamic list") — caught by the first real CI run.
+        self.assertIn("version", data["project"].get("dynamic") or [])
+        self.assertNotIn("version", data["project"])
 
     def test_pyproject_declares_runtime_dependencies(self):
         data = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))

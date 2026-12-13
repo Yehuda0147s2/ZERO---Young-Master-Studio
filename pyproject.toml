@@ -4,6 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "zero-young-master-studio"
+dynamic = ["version"]
 description = "ZERO — Young Master 3D Studio: local-first multi-agent creative platform"
 readme = "README.md"
 requires-python = ">=3.11"

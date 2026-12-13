@@ -34,6 +34,12 @@ petergpt/cpp-3d-styles (Code to Video (C++) skill) and voyager-so/vork.
   the DB under it (``zero/cli.py``, ``--timeout`` option, clean pause on
   timeout). The live run (``prj_ad9d78c5d6``) completed end-to-end:
   presence PASS (avg 0.9052), quality PASS 100/100, publish draft only.
+- **CI trial fix**: first GitHub Actions run failed in 5s at
+  ``pip install .`` — ``pyproject.toml`` declared the setuptools dynamic
+  version but not ``project.dynamic = ["version"]`` (PEP 621), so the
+  build was rejected. Fixed and regression-tested; wheel builds to
+  ``zero_young_master_studio-2.0.1`` and the installed ``zero-studio``
+  console script passes ``version``/``doctor`` in a clean venv.
 - **Tests**: `tests/test_zero_phase18.py` — 16 tests (preset registration
   and default-pinning, deterministic/distinct styled renders, styled
   presence validator PASS on export / FAIL on source, palette bars

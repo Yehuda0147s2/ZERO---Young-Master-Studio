@@ -5,7 +5,7 @@ Last updated: 2026-12-13
 
 ## Summary
 
-ZERO 2.0 is **implemented, wired, and tested**: 428/428 tests pass, including
+ZERO 2.0 is **implemented, wired, and tested**: 430/430 tests pass, including
 a full end-to-end pipeline run with the 3D character verified inside the
 exported video, dedicated acceptance tests A–G (educational video, Shorts,
 music, character animation, architecture viz, multi-agent recovery, offline
@@ -307,10 +307,17 @@ container.
   (projects `prj_80776c6321` / `prj_9894fb403e`) whose sprites match
   regenerated poses pixel-for-pixel and whose composites PASS the
   presence validator (worst-match 0.908 / 0.912).
+  Two more follow-up fixes surfaced by a live wet-night scripted short
+  (project `prj_ad9d78c5d6`, workflow `wfl_1b5b7c4507`, Completed:
+  presence PASS avg 0.9052, quality PASS 100/100, draft-only publish):
+  script validation now allows the canonical two `rehook` sections, and
+  CLI `approve`/`resume` wait for the restarted runner to settle
+  (previously the daemon thread died when the CLI closed the DB,
+  stranding the workflow in RUNNING/Pending).
 
 ## Tests
 
-- **428 passed, 0 failed** (`unittest discover`): 90 legacy + 338 new.
+- **430 passed, 0 failed** (`unittest discover`): 90 legacy + 340 new.
 - Highlights: approval-gate restart, cycle rejection, retry-then-succeed,
   cancel during work, recovery requeue (no replay of completed work),
   provider offline refusal, overlay→validator PASS/FAIL pair, full short

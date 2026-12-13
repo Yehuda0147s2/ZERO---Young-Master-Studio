@@ -73,6 +73,25 @@ def _print_json(data: object) -> None:
     print(json.dumps(data, indent=2, default=str))
 
 
+def _wait_for_workflow(studio: Any, workflow_id: str, timeout: float) -> str:
+    """Wait for a background runner thread to leave RUNNING.
+
+    approve/resume restart the workflow on a daemon thread; a CLI
+    process that exits (and closes the DB) first would kill that
+    thread mid-task and strand the workflow in RUNNING/Pending.
+    Block here instead, like ``run`` does. On timeout, pause the
+    workflow cleanly so it can be resumed later instead of dying
+    with a closed database. Returns the resulting status string.
+    """
+    if studio.engine.wait(workflow_id, timeout=timeout):
+        return str(studio.engine.get(workflow_id).status)
+    try:
+        studio.engine.pause(workflow_id)
+    except Exception:
+        pass
+    return str(studio.engine.get(workflow_id).status)
+
+
 def _open():
     from .app import ZeroStudio
 
@@ -148,6 +167,8 @@ def build_parser() -> argparse.ArgumentParser:
     approve = sub.add_parser("approve", help="Approve a task awaiting approval")
     approve.add_argument("task_id", help="ID of the task to approve")
     approve.add_argument("--note", default="", help="Optional note for the approval")
+    approve.add_argument("--timeout", type=_positive_timeout, default=3600.0,
+                         help="seconds to wait for the resumed workflow to settle")
 
     reject = sub.add_parser("reject", help="Reject a task awaiting approval")
     reject.add_argument("task_id", help="ID of the task to reject")
@@ -161,6 +182,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     resume = sub.add_parser("resume", help="Resume a paused workflow")
     resume.add_argument("workflow_id", help="ID of the workflow to resume")
+    resume.add_argument("--timeout", type=_positive_timeout, default=3600.0,
+                        help="seconds to wait for the resumed workflow to settle")
 
     assets = sub.add_parser("assets", help="List assets in a project")
     assets.add_argument("project_id", help="Project ID")
@@ -433,8 +456,12 @@ def main(argv: list[str] | None = None) -> int:
             return 0
 
         if args.command == "approve":
-            plan = studio.approve_task(args.task_id, note=args.note)
-            _print_json(plan)
+            approved = studio.approve_task(args.task_id, note=args.note)
+            # approve() restarts the runner on a daemon thread; wait
+            # for it to settle before this process (and its DB close)
+            # exits, otherwise the thread dies mid-task.
+            _wait_for_workflow(studio, approved["workflow_id"], args.timeout)
+            _print_json(studio.engine.task(args.task_id).to_dict())
             return 0
 
         if args.command == "reject":
@@ -453,8 +480,9 @@ def main(argv: list[str] | None = None) -> int:
             return 0
 
         if args.command == "resume":
-            thread = studio.resume_workflow(args.workflow_id)
-            print(f"workflow {args.workflow_id} resumed")
+            studio.resume_workflow(args.workflow_id)
+            status = _wait_for_workflow(studio, args.workflow_id, args.timeout)
+            print(f"workflow {args.workflow_id} resumed ({status})")
             return 0
 
         if args.command == "assets":

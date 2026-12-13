@@ -27,11 +27,19 @@ petergpt/cpp-3d-styles (Code to Video (C++) skill) and voyager-so/vork.
   live: real ``wet_night`` / ``wet_enamel`` character workflows whose
   on-disk sprites match regenerated poses pixel-for-pixel, and whose
   exported composites PASS the presence validator.
-- **Tests**: `tests/test_zero_phase18.py` — 15 tests (preset registration
+- **Follow-up fixes** (from a live wet-night scripted short run):
+  script validation allows the canonical two ``rehook`` sections
+  (``zero/scripting.py``), and CLI ``approve``/``resume`` now wait for
+  the restarted runner thread to settle instead of exiting and closing
+  the DB under it (``zero/cli.py``, ``--timeout`` option, clean pause on
+  timeout). The live run (``prj_ad9d78c5d6``) completed end-to-end:
+  presence PASS (avg 0.9052), quality PASS 100/100, publish draft only.
+- **Tests**: `tests/test_zero_phase18.py` — 16 tests (preset registration
   and default-pinning, deterministic/distinct styled renders, styled
   presence validator PASS on export / FAIL on source, palette bars
   check, backend honesty vs PATH, CLI/web/studio surfaces, character-kind
-  quality wiring). Full suite: 428.
+  quality wiring, CLI approval-gate completion) plus one two-rehook
+  normalization test in `tests/test_zero_scripted.py`. Full suite: 430.
 
 ## 2.0.1 — Video quality upgrade (2026-12-13)
 

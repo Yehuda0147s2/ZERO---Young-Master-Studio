@@ -106,6 +106,8 @@ def normalize_script(data: dict[str, Any]) -> dict[str, Any]:
         if role == "body":
             body_count += 1
             section["block"] = int(raw.get("block") or body_count)
+        elif role == "rehook":
+            pass  # canonical template has Rehook 1 and Rehook 2: repeats allowed
         elif role not in seen_single:
             seen_single.add(role)
         else:

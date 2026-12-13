@@ -123,6 +123,26 @@ class TestScriptNormalize(unittest.TestCase):
                 {"role": "body", "narration": "Body text here."},
             ]})
 
+    def test_two_rehooks_allowed_per_canonical_template(self):
+        # Canonical order: hook → lockin → body → rehook → body →
+        # rehook → [body] → closing → cta. Regression: the validator
+        # used to reject the second rehook despite allowing repeats.
+        script = normalize_script({"sections": [
+            {"role": "hook", "narration": "Hook text here."},
+            {"role": "lockin", "narration": "Lock-in text here."},
+            {"role": "body", "narration": "Body one text."},
+            {"role": "rehook", "narration": "Rehook one text."},
+            {"role": "body", "narration": "Body two text."},
+            {"role": "rehook", "narration": "Rehook two text."},
+            {"role": "closing", "narration": "Closing text here."},
+            {"role": "cta", "narration": "CTA text here.",
+             "lead_magnet": {"offer": "Free thing", "keyword": "GO"}},
+        ]})
+        roles = [s["role"] for s in script["sections"]]
+        self.assertEqual(roles.count("rehook"), 2)
+        self.assertEqual([s["block"] for s in script["sections"]
+                          if s["role"] == "body"], [1, 2])
+
     def test_duplicate_single_roles_and_misplaced_lead_magnet_rejected(self):
         with self.assertRaises(ValidationError):
             normalize_script({"sections": [

@@ -284,5 +284,58 @@ class TestBackendSurfaces(_EnvScrubTestCase):
         self.studio = ZeroStudio.open(self.root_path)
 
 
+class TestApprovalGateCli(_EnvScrubTestCase):
+    """Regression: CLI approve must not strand the resumed workflow.
+
+    approve() restarts the runner on a daemon thread; the CLI used to
+    print the Pending task and exit, closing the DB under the thread.
+    The handler now waits for the workflow to settle before returning.
+    """
+
+    def setUp(self):
+        self._scrub_env()
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root_path = Path(self.tmp.name)
+        self.studio = ZeroStudio.open(self.root_path)
+
+    def tearDown(self):
+        try:
+            self.studio.close()
+        except Exception:
+            pass
+        try:
+            self.tmp.cleanup()
+        except Exception:
+            pass
+        self._restore_env()
+
+    def test_cli_approve_runs_gated_task_to_completion(self):
+        project = self.studio.create_project("Approval Gate Check")
+        wid = self.studio.submit(
+            project["id"], "gated music", kind="custom",
+            options={"tasks": [{
+                "key": "gate", "agent": "music", "name": "Gated music bed",
+                "requires_approval": True,
+                "params": {"bars": 1, "bpm": 120},
+            }]})
+        self.assertTrue(self.studio.engine.wait(wid, timeout=30))
+        tasks = {t.key: t for t in self.studio.engine.tasks(wid)}
+        self.assertIn("WaitingForApproval", str(tasks["gate"].status))
+        task_id = tasks["gate"].id
+
+        self.studio.close()
+        out = io.StringIO()
+        with mock.patch("zero.cli._open",
+                        side_effect=lambda: ZeroStudio.open(self.root_path)), \
+                contextlib.redirect_stdout(out):
+            code = cli_main(["approve", task_id])
+        self.assertEqual(code, 0)
+        self.assertIn('"status": "Completed"', out.getvalue())
+
+        self.studio = ZeroStudio.open(self.root_path)
+        report = self.studio.workflow(wid)
+        self.assertEqual(report["workflow"]["status"], "Completed")
+
+
 if __name__ == "__main__":
     unittest.main()

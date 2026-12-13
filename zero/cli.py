@@ -26,7 +26,7 @@ COMMANDS = (
     "doctor", "providers", "studios", "project", "import", "plan", "approve",
     "reject", "cancel", "pause", "resume", "assets", "backup", "backup-db", "db-status",
     "db-verify", "restore-db", "demo", "tutorial", "run", "status", "workflows", "trace",
-    "brief", "shared-timeline", "character-intelligence", "shorts-preflight", "music-plan", "music-analyze", "learning-analyze", "learning-preview", "scene-plan", "architecture-analyze", "provider-registry", "command-center", "perf", "release-check", "pending", "quality", "speak", "transcribe", "character", "web", "version",
+    "brief", "shared-timeline", "character-intelligence", "shorts-preflight", "music-plan", "music-analyze", "learning-analyze", "learning-preview", "scene-plan", "architecture-analyze", "provider-registry", "render-backends", "video-styles", "command-center", "perf", "release-check", "pending", "quality", "speak", "transcribe", "character", "web", "version",
 )
 PROJECT_KINDS = ("general", "short", "education", "music", "architecture", "character")
 CAPABILITIES = ("text", "structured", "image", "video", "tts", "stt")
@@ -98,6 +98,13 @@ def build_parser() -> argparse.ArgumentParser:
         help="Provider catalogue + routing + capability gaps (read-only)")
     preg.add_argument("--capability", default="", choices=CAPABILITIES,
                       help="show routing for one capability instead of the full catalogue")
+
+    sub.add_parser(
+        "render-backends",
+        help="Native/C++/Vork render-backend readiness + GPU (read-only)")
+    sub.add_parser(
+        "video-styles",
+        help="cpp-3d-styles techniques ported as ZERO character presets (read-only)")
 
     cc = sub.add_parser(
         "command-center",
@@ -377,6 +384,14 @@ def main(argv: list[str] | None = None) -> int:
                 _print_json(studio.provider_routing(args.capability))
             else:
                 _print_json(studio.provider_registry())
+            return 0
+
+        if args.command == "render-backends":
+            _print_json(studio.render_backends())
+            return 0
+
+        if args.command == "video-styles":
+            _print_json(studio.video_styles())
             return 0
 
         if args.command == "command-center":

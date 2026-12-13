@@ -51,6 +51,11 @@ class CharacterSpec:
     specular: float = 0.30
     rim_light: float = 0.35
     contact_shadow: bool = True
+    # Style-finish settings (see QUALITY_PRESETS wet_night / wet_enamel).
+    # Defaults reproduce the original final look exactly.
+    specular_power: float = 24.0
+    rim_color: Color = (120, 130, 150)
+    wear: float = 0.0
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -58,7 +63,12 @@ class CharacterSpec:
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "CharacterSpec":
         known = {f for f in cls.__dataclass_fields__}
-        return cls(**{k: v for k, v in (data or {}).items() if k in known})
+        values = {k: v for k, v in (data or {}).items() if k in known}
+        # JSON round-trips turn colour tuples into lists; normalise so
+        # equality (preset matching) and rendering stay stable.
+        if "rim_color" in values and values["rim_color"] is not None:
+            values["rim_color"] = tuple(int(v) for v in values["rim_color"])
+        return cls(**values)
 
     def palette(self) -> list[str]:
         """Hex colours that belong to the character, for presence checks."""
@@ -152,6 +162,21 @@ QUALITY_PRESETS: dict[str, dict[str, Any]] = {
               "rim_light": 0.0, "contact_shadow": False},
     "final": {"supersample": 2, "smooth_shading": True, "specular": 0.30,
               "rim_light": 0.35, "contact_shadow": True},
+    # Style finishes adapted from the cpp-3d-styles Code-to-Video (C++)
+    # skill: #503 "Wet streets at night" (long wet highlights, turquoise
+    # rim against a warm key) and examples/wet-enamel (tight specular,
+    # brass-tinted rim, stable per-part wear). Opt-in only: draft/final
+    # above and the CharacterSpec defaults keep the original look, and
+    # the presence validator regenerates poses with the same preset,
+    # so styled exports still verify. See zero/render_backends.py.
+    "wet_night": {"supersample": 2, "smooth_shading": True, "specular": 0.55,
+                  "rim_light": 0.60, "contact_shadow": True,
+                  "specular_power": 48.0, "rim_color": (56, 204, 242),
+                  "wear": 0.35},
+    "wet_enamel": {"supersample": 2, "smooth_shading": True, "specular": 0.45,
+                   "rim_light": 0.45, "contact_shadow": True,
+                   "specular_power": 64.0, "rim_color": (240, 198, 92),
+                   "wear": 0.65},
 }
 
 
@@ -159,7 +184,8 @@ def quality_spec(spec: CharacterSpec, quality: str = "final") -> CharacterSpec:
     """Return a copy of ``spec`` with a named quality preset applied."""
     preset = QUALITY_PRESETS.get(quality)
     if preset is None:
-        raise ValueError(f"unknown character quality {quality!r}; choose draft or final")
+        choices = ", ".join(sorted(QUALITY_PRESETS))
+        raise ValueError(f"unknown character quality {quality!r}; choose from: {choices}")
     data = {**spec.to_dict(), **preset}
     return CharacterSpec.from_dict(data)
 
@@ -168,7 +194,10 @@ def _renderer_for(spec: CharacterSpec, width: int, height: int) -> Renderer:
     return Renderer(
         width, height, default_camera(),
         smooth=spec.smooth_shading, specular=spec.specular, rim=spec.rim_light,
-        fill=0.25, supersample=spec.supersample, contact_shadow=spec.contact_shadow,
+        fill=0.25, specular_power=getattr(spec, "specular_power", 24.0),
+        rim_color=tuple(getattr(spec, "rim_color", (120, 130, 150))),
+        wear=getattr(spec, "wear", 0.0),
+        supersample=spec.supersample, contact_shadow=spec.contact_shadow,
     )
 
 

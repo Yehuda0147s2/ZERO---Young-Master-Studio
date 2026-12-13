@@ -1,5 +1,31 @@
 # Changelog
 
+## 2.0.1 — cpp-3d-styles port + render backends (2026-12-13)
+
+Same branch (`zero-2.0.1-stabilization`). External sources studied:
+petergpt/cpp-3d-styles (Code to Video (C++) skill) and voyager-so/vork.
+
+- **Native style presets**: `wet_night` (recipe 503) and `wet_enamel`
+  (examples/wet-enamel) added to `zero/character.py` `QUALITY_PRESETS`,
+  selectable via the existing `character_quality` option. Renderer gains
+  opt-in `specular_power`, `rim_color`, and per-part `wear` (stable
+  triangle-index hash) in `zero/render3d.py`; all default to the original
+  look, so `draft`/`final` renders are byte-identical (hash-pinned).
+- **`wet_night` palette** in `zero/theming.py` (gold accent, turquoise
+  glow, night-blue gradient whose top edge stays clear of the letterbox
+  detector).
+- **Honest backend detection** (`zero/render_backends.py`): reports
+  native/C++ (cl/g++/clang++/cmake on PATH) and Vork (binary + supported
+  GPU) readiness plus GPU names, without installing anything. On this
+  machine only the native renderer is available, which is also the
+  recommended backend. Surfaces: `render-backends` / `video-styles` CLI,
+  `GET /api/render-backends` / `/api/video-styles`, release-check critical
+  CLI/routes.
+- **Tests**: `tests/test_zero_phase18.py` — 14 tests (preset registration
+  and default-pinning, deterministic/distinct styled renders, styled
+  presence validator PASS on export / FAIL on source, palette bars
+  check, backend honesty vs PATH, CLI/web/studio surfaces). Full suite: 427.
+
 ## 2.0.1 — Video quality upgrade (2026-12-13)
 
 Same branch (`zero-2.0.1-stabilization`).

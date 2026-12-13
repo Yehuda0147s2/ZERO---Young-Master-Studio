@@ -402,6 +402,16 @@ def create_app(
         except ZeroError as exc:
             return err(exc)
 
+    @app.get("/api/render-backends")
+    def render_backends() -> Any:
+        """Native/C++/Vork render-backend readiness + styles. Read-only."""
+        return jsonify(studio.render_backends())
+
+    @app.get("/api/video-styles")
+    def video_styles() -> Any:
+        """cpp-3d-styles techniques ported as ZERO presets. Read-only."""
+        return jsonify(studio.video_styles())
+
     @app.get("/api/command-center")
     def command_center() -> Any:
         """Unified operator snapshot (Phase 14). Read-only."""

@@ -5,7 +5,7 @@ Last updated: 2026-12-13
 
 ## Summary
 
-ZERO 2.0 is **implemented, wired, and tested**: 413/413 tests pass, including
+ZERO 2.0 is **implemented, wired, and tested**: 427/427 tests pass, including
 a full end-to-end pipeline run with the 3D character verified inside the
 exported video, dedicated acceptance tests A–G (educational video, Shorts,
 music, character animation, architecture viz, multi-agent recovery, offline
@@ -287,9 +287,24 @@ container.
   pixel character validator still PASSes on upgraded composites and FAILs
   on the bare source.
 
+- **cpp-3d-styles port (Phase 18)**: following the Code to Video (C++)
+  skill workflow (find a look → study the recipe → adapt the technique →
+  preview/review), recipe 503 "Wet streets at night" and
+  `examples/wet-enamel` are ported natively into `zero/render3d.py` as
+  opt-in character presets `wet_night` / `wet_enamel` (tight specular
+  power 48/64, turquoise/brass rim tints, stable per-part wear hash) plus
+  a `wet_night` palette in `zero/theming.py`. Defaults (`draft`/`final`,
+  flat-renderer and final-pose hashes) are byte-identical, and the
+  presence validator still PASSes on styled exports / FAILs on source.
+  `zero/render_backends.py` honestly reports native/C++/Vork readiness
+  (this machine: native only — no C++ compiler, no `vork` binary, Intel
+  Iris Xe is not a supported Vork Windows target); surfaced via
+  `studio.py render-backends` / `video-styles`, `GET
+  /api/render-backends` / `/api/video-styles`, and the release check.
+
 ## Tests
 
-- **413 passed, 0 failed** (`unittest discover`): 90 legacy + 323 new.
+- **427 passed, 0 failed** (`unittest discover`): 90 legacy + 337 new.
 - Highlights: approval-gate restart, cycle rejection, retry-then-succeed,
   cancel during work, recovery requeue (no replay of completed work),
   provider offline refusal, overlay→validator PASS/FAIL pair, full short

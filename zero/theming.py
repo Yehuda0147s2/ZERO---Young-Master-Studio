@@ -34,6 +34,15 @@ PALETTES: dict[str, dict[str, object]] = {
         "glow": "#93c5fd", "text": "#111827", "subtext": "#374151",
         "panel": (255, 255, 255, 228), "on_accent": (255, 255, 255),
     },
+    # Adapted from cpp-3d-styles recipe 503 "Wet streets at night":
+    # rain-dark street blue opening to a brighter horizon edge (top
+    # stays well above the letterbox detector's near-black threshold),
+    # gold accent against turquoise glow.
+    "wet_night": {
+        "top": "#35507a", "bottom": "#101426", "accent": "#ffd166",
+        "glow": "#38e1c6", "text": "#f5f9ff", "subtext": "#cfe8ff",
+        "panel": (8, 12, 28, 228), "on_accent": (26, 22, 10),
+    },
 }
 
 DEFAULT_PALETTE = "creator_vivid"

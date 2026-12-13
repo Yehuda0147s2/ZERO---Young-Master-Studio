@@ -71,9 +71,17 @@ def _preset_name(spec: CharacterSpec) -> str:
         "specular": spec.specular,
         "rim_light": spec.rim_light,
         "contact_shadow": spec.contact_shadow,
+        "specular_power": getattr(spec, "specular_power", 24.0),
+        "rim_color": tuple(getattr(spec, "rim_color", (120, 130, 150))),
+        "wear": getattr(spec, "wear", 0.0),
     }
+    # Presets are sparse (draft/final predate the style fields), so
+    # compare against preset-over-defaults rather than the raw dict;
+    # otherwise a styled spec could spuriously match "final" first.
+    defaults = CharacterSpec().to_dict()
     for name, preset in QUALITY_PRESETS.items():
-        if all(current.get(key) == value for key, value in preset.items()):
+        effective = {**defaults, **preset}
+        if all(current.get(key) == effective.get(key) for key in current):
             return name
     return "custom"
 

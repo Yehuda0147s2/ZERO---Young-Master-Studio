@@ -21,7 +21,8 @@ from .cli import COMMANDS as CLI_COMMANDS
 from .errors import ValidationError
 
 _CRITICAL_CLI = (
-    "doctor", "providers", "provider-registry", "command-center", "perf",
+    "doctor", "providers", "provider-registry", "render-backends",
+    "video-styles", "command-center", "perf",
     "release-check", "project", "plan", "run", "status", "workflows",
     "trace", "brief", "shared-timeline", "character-intelligence",
     "shorts-preflight", "music-plan", "learning-preview", "scene-plan",
@@ -29,6 +30,7 @@ _CRITICAL_CLI = (
 )
 _CRITICAL_ROUTES = (
     "/api/health", "/api/doctor", "/api/providers/registry",
+    "/api/render-backends", "/api/video-styles",
     "/api/command-center", "/api/performance", "/api/release-check",
     "/api/projects", "/api/workflows", "/api/pending-approvals",
     "/dashboard.css", "/dashboard.js",

@@ -189,6 +189,9 @@ class Renderer:
         specular: float = 0.0,
         rim: float = 0.0,
         fill: float = 0.0,
+        specular_power: float = 24.0,
+        rim_color: tuple[int, int, int] = (120, 130, 150),
+        wear: float = 0.0,
         supersample: int = 1,
         contact_shadow: bool = False,
     ) -> None:
@@ -203,10 +206,23 @@ class Renderer:
         # Quality upgrades (opt-in; defaults preserve the original flat look):
         # smooth per-vertex normals, Blinn-Phong specular, fresnel rim light,
         # a fill light, supersampling anti-aliasing and a soft contact shadow.
+        # Style-finish params (specular power / rim tint / per-part wear)
+        # also default to the original look, so existing renders stay
+        # byte-identical unless a style preset opts in.
+        if float(specular_power) <= 0:
+            raise ValueError("specular_power must be greater than zero")
+        if not (0.0 <= float(wear) <= 1.0):
+            raise ValueError("wear must be between 0 and 1")
+        rim_values = tuple(int(v) for v in rim_color)
+        if len(rim_values) != 3:
+            raise ValueError("rim_color must have exactly three components")
         self.smooth = smooth
         self.specular = float(specular)
         self.rim = float(rim)
         self.fill = float(fill)
+        self.specular_power = float(specular_power)
+        self.rim_color: tuple[int, int, int] = rim_values  # type: ignore[assignment]
+        self.wear = float(wear)
         self.fill_light = normalize(vec(0.65, 0.25, 0.45))
         self.supersample = max(1, int(supersample))
         self.contact_shadow = contact_shadow
@@ -221,7 +237,9 @@ class Renderer:
                 background=self.background, light=tuple(self.light), ambient=self.ambient,
                 outline=self.outline * ss, outline_color=self.outline_color,
                 smooth=self.smooth, specular=self.specular, rim=self.rim,
-                fill=self.fill, supersample=1, contact_shadow=False,
+                fill=self.fill, specular_power=self.specular_power,
+                rim_color=self.rim_color, wear=self.wear,
+                supersample=1, contact_shadow=False,
             )
             # Recover the un-normalised light direction for the sub-renderer.
             sub.light = self.light
@@ -277,7 +295,7 @@ class Renderer:
                 self._raster(color, alpha, depth, np.stack([sx, sy], axis=1),
                              cam_z[i], np.tile(rgb_faces[i], (3, 1)))
         else:
-            for tri in triangles:
+            for tri_index, tri in enumerate(triangles):
                 verts = tri.vertices()
                 normal = tri.normal()
                 # Back-face culling: all shapes here are closed, so this is safe and
@@ -290,7 +308,8 @@ class Renderer:
                     rgb_v = np.clip(rgb_v, 0, 255)
                 elif self.smooth and vertex_normals is not None:
                     rgb_v = np.stack([
-                        self._shade_vertex(tri, vertex, vertex_normals, eye)
+                        self._shade_vertex(
+                            tri, vertex, vertex_normals, eye, part_index=tri_index)
                         for vertex in verts
                     ])
                 else:
@@ -331,6 +350,7 @@ class Renderer:
     def _shade_vertex(
         self, tri: Triangle, vertex: Vec3,
         vertex_normals: dict[tuple[float, float, float], Vec3], eye: Vec3,
+        part_index: int = 0,
     ) -> Vec3:
         key = (round(float(vertex[0]), 4), round(float(vertex[1]), 4),
                round(float(vertex[2]), 4))
@@ -339,15 +359,31 @@ class Renderer:
         diff = max(0.0, float(np.dot(normal, self.light)))
         fill = self.fill * max(0.0, float(np.dot(normal, self.fill_light)))
         shade = self.ambient + (1.0 - self.ambient) * diff + fill
-        rgb = base * shade
+        # Per-part finish variation (the wet-enamel example's part-number
+        # analogue in cpp-3d-styles): a stable integer hash of the triangle
+        # index modulates tone/specular so wear stays attached to the part
+        # instead of swimming in screen space. wear=0 skips this entirely
+        # and reproduces the original shading exactly.
+        variation = 0.0
+        if self.wear > 0:
+            mixed = ((int(part_index) + 1) * 2654435761) & 0xFFFFFFFF
+            mixed ^= mixed >> 15
+            mixed = (mixed * 2246822519) & 0xFFFFFFFF
+            mixed ^= mixed >> 13
+            variation = (mixed / 0xFFFFFFFF) * 2.0 - 1.0
+        rgb = base * shade * (1.0 + self.wear * 0.12 * variation)
         view = normalize(eye - vertex)
         if self.specular > 0:
             half = normalize(self.light + view)
-            spec = self.specular * (max(0.0, float(np.dot(normal, half))) ** 24)
+            strength = self.specular * max(
+                0.0, 1.0 + self.wear * 0.7 * variation)
+            spec = strength * (
+                max(0.0, float(np.dot(normal, half))) ** self.specular_power)
             rgb = rgb + 200.0 * spec
         if self.rim > 0:
             fresnel = max(0.0, 1.0 - float(np.dot(normal, view))) ** 3
-            rgb = rgb + np.array([120.0, 130.0, 150.0]) * self.rim * fresnel
+            rgb = rgb + (
+                np.asarray(self.rim_color, dtype=np.float64) * self.rim * fresnel)
         return np.clip(rgb, 0, 255)
 
     def _add_contact_shadow(self, rgba: np.ndarray) -> np.ndarray:

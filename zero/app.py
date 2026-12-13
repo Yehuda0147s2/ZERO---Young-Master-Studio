@@ -361,6 +361,19 @@ class ZeroStudio:
 
         return ProviderRegistry(self.providers).routing(capability)
 
+    # ------------------------------------------------------------ render styles
+    def render_backends(self) -> dict[str, Any]:
+        """Native/C++/Vork render-backend readiness + style catalogue. Read-only."""
+        from .render_backends import render_backend_status
+
+        return render_backend_status()
+
+    def video_styles(self) -> dict[str, Any]:
+        """Ported cpp-3d-styles techniques available as ZERO presets. Read-only."""
+        from .render_backends import video_styles
+
+        return video_styles()
+
     # ------------------------------------------------------------------ command center
     def command_center(self, *, limit: int = 20,
                        project_id: str | None = None) -> dict[str, Any]:

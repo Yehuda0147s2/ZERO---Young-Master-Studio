@@ -1,5 +1,29 @@
 # Changelog
 
+## 2.0.1 — Friendly GUI pass: theme toggle, quick nav, warm empty states (2026-12-14)
+
+Same branch (`zero-2.0.1-stabilization`); ``main`` fast-forwarded to
+match after CI goes green there too.
+
+- **Light/dark theme toggle** (header): ``data-theme="light"``
+  variable overrides for every surface, persisted in
+  ``localStorage`` (``zero-theme``), defaulting to the OS
+  ``prefers-color-scheme`` when unset. No inline styles/handlers —
+  the toggle is a delegated ``data-action`` like everything else.
+- **Quick-nav chips** in the hero jump to Projects, New workflow,
+  Approvals, Workflows, Voice, Timeline and Character (new section
+  ids + ``scroll-margin-top`` so the sticky header never covers a
+  card title).
+- **Friendly empty states**: Projects/Workflows/Approvals/Providers/
+  Doctor/Studios now explain themselves ("No projects yet — name
+  your first one below…", "All clear — no tasks waiting…") inside a
+  dashed ``.empty`` panel instead of a bare "none".
+- **Greeting + hints**: time-of-day greeting in the hero eyebrow,
+  helper ``.hint`` text under the project-name and workflow-request
+  fields, and a slightly roomier 15px base font.
+- **Tests**: ``test_friendly_gui_hooks`` in
+  ``tests/test_zero_phase17.py``. Full suite: 474.
+
 ## 2.0.1 — Professional dashboard GUI redesign (2026-12-14)
 
 Same branch (`zero-2.0.1-stabilization`); ``main`` fast-forwarded to

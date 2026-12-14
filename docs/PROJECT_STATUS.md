@@ -5,7 +5,7 @@ Last updated: 2026-12-14
 
 ## Summary
 
-ZERO 2.0 is **implemented, wired, and tested**: 473/473 tests pass, including
+ZERO 2.0 is **implemented, wired, and tested**: 474/474 tests pass, including
 a full end-to-end pipeline run with the 3D character verified inside the
 exported video, dedicated acceptance tests A–G (educational video, Shorts,
 music, character animation, architecture viz, multi-agent recovery, offline
@@ -428,10 +428,20 @@ container.
   Regression test ``test_pro_design_system_hooks`` in the Phase 17
   file. Full suite: 473 passing. Verified live on the running
   dashboard (GET / 200 with new markup).
+- **Friendly GUI pass (2026-12-14)**: header light/dark theme toggle
+  (``data-theme="light"`` overrides, persisted in ``localStorage``,
+  OS ``prefers-color-scheme`` default), hero quick-nav chips to the
+  seven main cards (section ids + ``scroll-margin-top``), warm
+  dashed empty-state panels replacing bare "none" text, a
+  time-of-day greeting, helper hints under the main form fields, and
+  a 15px base font. Delegated ``data-action`` handling and the
+  no-unsafe-inline CSP are unchanged. Regression test
+  ``test_friendly_gui_hooks`` in the Phase 17 file. Full suite: 474
+  passing. Verified live on the running dashboard.
 
 ## Tests
 
-- **473 passed, 0 failed** (`unittest discover`): 90 legacy + 383 new.
+- **474 passed, 0 failed** (`unittest discover`): 90 legacy + 384 new.
 - Highlights: approval-gate restart, cycle rejection, retry-then-succeed,
   cancel during work, recovery requeue (no replay of completed work),
   provider offline refusal, overlay→validator PASS/FAIL pair, full short

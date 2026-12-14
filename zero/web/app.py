@@ -58,7 +58,7 @@ DASHBOARD_CSS = """:root{
 --focus:0 0 0 3px rgba(229,52,107,.35)}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{font-family:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",sans-serif;color:var(--text);margin:0;min-height:100vh;
+body{font-family:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",sans-serif;font-size:15px;line-height:1.55;color:var(--text);margin:0;min-height:100vh;
 background:
  radial-gradient(900px 480px at 12% -8%,rgba(229,52,107,.16),transparent 60%),
  radial-gradient(900px 520px at 92% -10%,rgba(139,92,246,.15),transparent 60%),
@@ -83,7 +83,33 @@ background:linear-gradient(120deg,rgba(229,52,107,.16),rgba(139,92,246,.10) 55%,
 .hero .eyebrow{font-size:11px;font-weight:700;letter-spacing:.22em;color:#f9a8c0;text-transform:uppercase}
 .hero .tagline{margin:8px 0 0;font-size:19px;line-height:1.45;max-width:760px;color:var(--text);position:relative;z-index:1}
 .hero .tagline .grad{background:linear-gradient(90deg,#fb7185,#a78bfa);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:700}
-.card{background:linear-gradient(180deg,var(--panel-2),var(--panel));border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;box-shadow:var(--shadow);transition:border-color .18s ease,transform .18s ease}
+.card{background:linear-gradient(180deg,var(--panel-2),var(--panel));border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;box-shadow:var(--shadow);transition:border-color .18s ease,transform .18s ease;scroll-margin-top:96px}
+.head-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.quick-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;position:relative;z-index:1}
+.qa{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--text);text-decoration:none;
+background:rgba(255,255,255,.06);border:1px solid var(--border-strong);border-radius:999px;padding:6px 13px;transition:background .15s ease,transform .15s ease,border-color .15s ease}
+.qa:hover{text-decoration:none;color:#fff;background:rgba(229,52,107,.28);border-color:rgba(229,52,107,.55);transform:translateY(-1px)}
+.hint{font-size:11.5px;color:var(--faint);line-height:1.5;margin:2px 0 10px}
+.empty{display:block;text-align:center;color:var(--muted);font-size:13px;line-height:1.6;
+border:1.5px dashed var(--border-strong);border-radius:12px;padding:16px 14px;margin:6px 0;background:var(--inset)}
+:root[data-theme="light"]{
+--bg:#f4f1fa;--panel:#ffffff;--panel-2:#faf8ff;--inset:#f1edfa;
+--border:#ddd5ef;--border-strong:#c2b4e6;
+--text:#262040;--muted:#60597f;--faint:#8d86ab;
+--shadow:0 10px 26px rgba(80,60,140,.10),0 2px 6px rgba(80,60,140,.08);
+--focus:0 0 0 3px rgba(229,52,107,.28)}
+:root[data-theme="light"] body{background:
+ radial-gradient(900px 480px at 12% -8%,rgba(229,52,107,.10),transparent 60%),
+ radial-gradient(900px 520px at 92% -10%,rgba(139,92,246,.10),transparent 60%),
+ radial-gradient(700px 500px at 50% 115%,rgba(56,189,248,.08),transparent 60%),var(--bg)}
+:root[data-theme="light"] header{background:rgba(255,255,255,.82)}
+:root[data-theme="light"] .live{background:rgba(255,255,255,.75)}
+:root[data-theme="light"] pre{color:#3d3658}
+:root[data-theme="light"] .pill{background:rgba(96,89,127,.10);color:#4c4570}
+:root[data-theme="light"] .qa{background:rgba(255,255,255,.65)}
+:root[data-theme="light"] .qa:hover{color:#fff}
+:root[data-theme="light"] .hero{background:linear-gradient(120deg,rgba(229,52,107,.13),rgba(139,92,246,.09) 55%,rgba(255,255,255,.5)),var(--panel)}
+:root[data-theme="light"] button.secondary:hover{background:#efeafc}
 .card:hover{border-color:var(--border-strong)}
 .card h2{margin:0;font-size:15px;font-weight:650;letter-spacing:.01em}
 .card.full{grid-column:1/-1}
@@ -149,17 +175,21 @@ function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 function pill(status){const s=String(status||'');let cls='';if(/waiting/i.test(s))cls='waiting';else if(/fail/i.test(s))cls='failed';else if(/complete|done/i.test(s))cls='done';else if(/ready/i.test(s))cls='ready';return '<span class="pill '+cls+'">'+esc(s)+'</span>';}
 function fmtBytes(n){n=+n||0;if(n<1024)return n+' B';const u=['KB','MB','GB','TB'];let i=-1;do{n/=1024;i++;}while(n>=1024&&i<u.length-1);return n.toFixed(1)+' '+u[i];}
 function setBadge(id,n){const el=document.getElementById(id);if(el)el.textContent=n?String(n):'';}
+function applyTheme(t){document.documentElement.dataset.theme=t;try{localStorage.setItem('zero-theme',t);}catch(e){}const b=document.getElementById('theme-toggle');if(b)b.textContent=(t==='light'?'☾ Dark':'☀ Light');}
+function toggleTheme(){applyTheme(document.documentElement.dataset.theme==='light'?'dark':'light');}
+function initTheme(){let t='';try{t=localStorage.getItem('zero-theme')||'';}catch(e){}if(!t)t=(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';applyTheme(t);}
+function greet(){const el=document.getElementById('greeting');if(!el)return;const h=new Date().getHours();el.textContent=(h<12?'Good morning':h<18?'Good afternoon':'Good evening')+', Young Master';}
 async function loadHealth(){const d=await j('/api/health');document.getElementById('health').innerHTML='<span class="pill">v'+esc(d.version)+'</span>'+pill(d.ready?'ready':'degraded')+' <div class="muted">'+esc(d.credit||'')+'</div>';}
-async function loadProjects(){const d=await j('/api/projects');const list=d.projects||d;document.getElementById('projects').innerHTML=list.map(p=>'<div class="row"><div>'+esc(p.name)+' <small class="muted">'+esc(p.id)+'</small></div></div>').join('')||'<span class="muted">none</span>';document.getElementById('wf-project').innerHTML=list.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('');document.getElementById('tl-project').innerHTML=list.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('');document.getElementById('ci-project').innerHTML=list.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('');setBadge('projects-count',list.length);const tlBox=document.getElementById('timeline');if(tlBox&&tlBox.dataset.loaded!=='1'&&document.getElementById('tl-project').value)loadTimeline();const ciBox=document.getElementById('character-intelligence');if(ciBox&&ciBox.dataset.loaded!=='1'&&document.getElementById('ci-project').value)loadCharacterIntelligence();}
+async function loadProjects(){const d=await j('/api/projects');const list=d.projects||d;document.getElementById('projects').innerHTML=list.map(p=>'<div class="row"><div>'+esc(p.name)+' <small class="muted">'+esc(p.id)+'</small></div></div>').join('')||'<div class="empty">🌱 No projects yet — name your first one below and press “Create project”.</div>';document.getElementById('wf-project').innerHTML=list.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('');document.getElementById('tl-project').innerHTML=list.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('');document.getElementById('ci-project').innerHTML=list.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('');setBadge('projects-count',list.length);const tlBox=document.getElementById('timeline');if(tlBox&&tlBox.dataset.loaded!=='1'&&document.getElementById('tl-project').value)loadTimeline();const ciBox=document.getElementById('character-intelligence');if(ciBox&&ciBox.dataset.loaded!=='1'&&document.getElementById('ci-project').value)loadCharacterIntelligence();}
 async function createProject(){const name=document.getElementById('pname').value;if(!name)return;await j('/api/projects',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})});document.getElementById('pname').value='';loadProjects();}
 async function submitWorkflow(){const body={project_id:document.getElementById('wf-project').value,kind:document.getElementById('wf-kind').value,request:document.getElementById('wf-request').value};const out=document.getElementById('wf-out');out.classList.remove('hidden');out.textContent='submitting…';const d=await j('/api/workflows',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});out.textContent=JSON.stringify(d,null,2);loadWorkflows();loadApprovals();}
-async function loadWorkflows(){const d=await j('/api/workflows');const list=d.workflows||d;setBadge('workflows-count',list.length);document.getElementById('workflows').innerHTML=list.map(w=>'<div class="row"><div><a href="#" data-wf="'+esc(w.id)+'">'+esc(w.name)+'</a> <small class="muted">'+esc(w.id)+'</small><div class="muted">'+esc(w.request||'')+'</div></div>'+pill(w.status)+'</div>').join('')||'<span class="muted">none</span>';}
+async function loadWorkflows(){const d=await j('/api/workflows');const list=d.workflows||d;setBadge('workflows-count',list.length);document.getElementById('workflows').innerHTML=list.map(w=>'<div class="row"><div><a href="#" data-wf="'+esc(w.id)+'">'+esc(w.name)+'</a> <small class="muted">'+esc(w.id)+'</small><div class="muted">'+esc(w.request||'')+'</div></div>'+pill(w.status)+'</div>').join('')||'<div class="empty">🎬 No workflows yet — describe your first piece in “New workflow” above.</div>';}
 async function showWorkflow(id){const card=document.getElementById('wf-detail-card');card.classList.remove('hidden');const box=document.getElementById('wf-detail');box.textContent='loading…';const d=await j('/api/workflows/'+encodeURIComponent(id));const wf=d.workflow||{};const tasks=d.tasks||[];let h='<div class="row"><div><b>'+esc(wf.name||id)+'</b> <small class="muted">'+esc(id)+'</small><div class="muted">'+esc(wf.request||'')+'</div></div>'+pill(wf.status)+'</div>';h+=tasks.map(t=>'<div class="task"><div class="grow"><div>'+esc(t.name)+' <small class="muted">'+esc(t.agent)+' · '+esc(t.key)+'</small></div><div class="bar"><div class="bar-fill" data-progress="'+Math.round((t.progress||0)*100)+'"></div></div><div class="muted">'+esc(t.summary||'')+(t.error?' · '+esc(t.error):'')+'</div></div>'+pill(t.status)+'</div>').join('')||'<div class="muted">no tasks</div>';if(d.artifacts&&d.artifacts.length){h+='<h3 class="art-head">Artifacts</h3>'+d.artifacts.map(a=>'<div class="muted">'+esc(a.kind||'')+' · '+esc(a.label||'')+' · '+esc(a.path||'')+'</div>').join('');}if(d.errors&&d.errors.length){h+='<h3 class="art-head">Errors</h3><pre>'+esc(JSON.stringify(d.errors,null,2))+'</pre>';}box.innerHTML=h;box.querySelectorAll('.bar-fill').forEach(el=>{el.style.width=el.getAttribute('data-progress')+'%';});card.scrollIntoView({behavior:'smooth'});}
-async function loadApprovals(){const d=await j('/api/pending-approvals');const list=d.pending||d||[];const box=document.getElementById('approvals');setBadge('approvals-count',0);if(!list.length){box.innerHTML='<span class="muted">No tasks waiting for approval.</span>';return;}box.innerHTML=list.map(p=>'<div class="row"><div><b>'+esc(p.task_name||p.name||'Task')+'</b> <small class="muted">'+esc(p.task_id||p.id||'')+'</small><div class="muted">'+esc(p.workflow_name||'')+' · '+esc(p.agent||'')+'</div></div><div><button class="small" data-task="'+esc(p.task_id||p.id)+'" data-act="approve">Approve</button> <button class="small danger" data-task="'+esc(p.task_id||p.id)+'" data-act="reject">Reject</button></div></div>').join('');setBadge('approvals-count',list.length);}
+async function loadApprovals(){const d=await j('/api/pending-approvals');const list=d.pending||d||[];const box=document.getElementById('approvals');setBadge('approvals-count',0);if(!list.length){box.innerHTML='<div class="empty">🎉 All clear — no tasks waiting for approval.</div>';return;}box.innerHTML=list.map(p=>'<div class="row"><div><b>'+esc(p.task_name||p.name||'Task')+'</b> <small class="muted">'+esc(p.task_id||p.id||'')+'</small><div class="muted">'+esc(p.workflow_name||'')+' · '+esc(p.agent||'')+'</div></div><div><button class="small" data-task="'+esc(p.task_id||p.id)+'" data-act="approve">Approve</button> <button class="small danger" data-task="'+esc(p.task_id||p.id)+'" data-act="reject">Reject</button></div></div>').join('');setBadge('approvals-count',list.length);}
 async function decide(taskId,action){const note=prompt((action==='approve'?'Approve':'Reject')+' note (optional):','')||'';await j('/api/tasks/'+encodeURIComponent(taskId)+'/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({note})});loadApprovals();loadWorkflows();}
-async function speakVoice(){const out=document.getElementById('voice-out');out.classList.remove('hidden');out.textContent='speaking…';const d=await j('/api/voice/speak',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({project_id:document.getElementById('wf-project').value,text:document.getElementById('voice-text').value})});out.textContent=JSON.stringify(d,null,2);}\nasync function transcribeVoice(){const out=document.getElementById('voice-out');out.classList.remove('hidden');out.textContent='transcribing locally…';const d=await j('/api/voice/transcribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({project_id:document.getElementById('wf-project').value,path:document.getElementById('voice-audio').value})});out.textContent=JSON.stringify(d,null,2);}\nasync function loadStudios(){const d=await j('/api/studios');const list=d.studios||d;document.getElementById('studios').innerHTML=list.map(s=>'<div class="row"><div>'+esc(s.title)+' <small class="muted">'+esc(s.id)+'</small><div class="muted">tools: '+esc((s.tools||[]).join(', '))+'</div></div>'+pill(s.available===false?'unavailable':(s.status||'ready'))+'</div>').join('');}
-async function loadProviders(){const d=await j('/api/providers');const box=document.getElementById('providers');const list=d.providers||[];let h=list.map(p=>'<div class="row"><div class="grow"><b>'+esc(p.label||p.id)+'</b> <small class="muted">'+esc(p.id)+(p.model?' · '+esc(p.model):'')+'</small><div class="muted">'+esc(p.detail||'')+'</div></div>'+pill(p.available?'available':'unavailable')+'</div>').join('')||'<span class="muted">none</span>';const defs=Object.entries(d.defaults||{}).filter(x=>x[1]);if(defs.length)h+='<div class="muted mt8">routes: '+defs.map(x=>esc(x[0])+' → '+esc(x[1])).join(' · ')+'</div>';box.innerHTML=h;}
-async function loadDoctor(){const d=await j('/api/doctor');const box=document.getElementById('doctor');let h=(d.checks||[]).map(c=>'<div class="row"><div class="grow"><b>'+esc(c.check)+'</b><div class="muted">'+esc(c.detail||'')+'</div></div>'+pill(c.ok?'ok':'failed')+'</div>').join('')||'<span class="muted">none</span>';const s=d.storage;if(s){h+='<div class="row"><span>Storage</span><b>'+esc(fmtBytes(s.bytes))+' · '+esc(s.files)+' files</b></div>';const lp=(s.largest_projects||[])[0];if(lp)h+='<div class="row"><span>Largest project</span><b>'+esc(lp.name)+' · '+esc(fmtBytes(lp.bytes))+'</b></div>';}box.innerHTML=h;loadHealth();}
+async function speakVoice(){const out=document.getElementById('voice-out');out.classList.remove('hidden');out.textContent='speaking…';const d=await j('/api/voice/speak',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({project_id:document.getElementById('wf-project').value,text:document.getElementById('voice-text').value})});out.textContent=JSON.stringify(d,null,2);}\nasync function transcribeVoice(){const out=document.getElementById('voice-out');out.classList.remove('hidden');out.textContent='transcribing locally…';const d=await j('/api/voice/transcribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({project_id:document.getElementById('wf-project').value,path:document.getElementById('voice-audio').value})});out.textContent=JSON.stringify(d,null,2);}\nasync function loadStudios(){const d=await j('/api/studios');const list=d.studios||d;document.getElementById('studios').innerHTML=list.map(s=>'<div class="row"><div>'+esc(s.title)+' <small class="muted">'+esc(s.id)+'</small><div class="muted">tools: '+esc((s.tools||[]).join(', '))+'</div></div>'+pill(s.available===false?'unavailable':(s.status||'ready'))+'</div>').join('')||'<div class="empty">No studios reported.</div>';}
+async function loadProviders(){const d=await j('/api/providers');const box=document.getElementById('providers');const list=d.providers||[];let h=list.map(p=>'<div class="row"><div class="grow"><b>'+esc(p.label||p.id)+'</b> <small class="muted">'+esc(p.id)+(p.model?' · '+esc(p.model):'')+'</small><div class="muted">'+esc(p.detail||'')+'</div></div>'+pill(p.available?'available':'unavailable')+'</div>').join('')||'<div class="empty">No providers reported.</div>';const defs=Object.entries(d.defaults||{}).filter(x=>x[1]);if(defs.length)h+='<div class="muted mt8">routes: '+defs.map(x=>esc(x[0])+' → '+esc(x[1])).join(' · ')+'</div>';box.innerHTML=h;}
+async function loadDoctor(){const d=await j('/api/doctor');const box=document.getElementById('doctor');let h=(d.checks||[]).map(c=>'<div class="row"><div class="grow"><b>'+esc(c.check)+'</b><div class="muted">'+esc(c.detail||'')+'</div></div>'+pill(c.ok?'ok':'failed')+'</div>').join('')||'<div class="empty">No checks reported.</div>';const s=d.storage;if(s){h+='<div class="row"><span>Storage</span><b>'+esc(fmtBytes(s.bytes))+' · '+esc(s.files)+' files</b></div>';const lp=(s.largest_projects||[])[0];if(lp)h+='<div class="row"><span>Largest project</span><b>'+esc(lp.name)+' · '+esc(fmtBytes(lp.bytes))+'</b></div>';}box.innerHTML=h;loadHealth();}
 async function loadCommandCenter(){const d=await j('/api/command-center?limit=20');const box=document.getElementById('command-center');if(d.error){box.innerHTML='<span class="muted">'+esc(d.error)+'</span>';return;}const attn=(d.attention||[]).map(a=>'<div class="row"><span>'+esc(a)+'</span></div>').join('');box.innerHTML='<div class="row"><span>Ready</span>'+pill(d.ready?'ready':'degraded')+'</div><div class="row"><span>Projects / workflows</span><b>'+esc((d.projects||{}).total||0)+' / '+esc(Object.keys((d.workflows||{}).status_counts||{}).length)+'</b></div><div class="row"><span>Pending approvals</span><b>'+esc(((d.pending_approvals||[]).length)||0)+'</b></div>'+(attn||'<div class="muted">Nothing needs attention.</div>');}
 async function loadReleaseCheck(){const d=await j('/api/release-check');const box=document.getElementById('release-check');if(d.error){box.innerHTML='<span class="muted">'+esc(d.error)+'</span>';return;}let h='<div class="row"><span>Ready to release (v'+esc(d.version||'')+')</span>'+pill(d.ready_to_release?'ready':'blocked')+'</div>';h+=(d.checks||[]).map(c=>'<div class="row"><div><b>'+esc(c.check)+'</b>'+(c.required?'':' <small class="muted">(optional)</small>')+'<div class="muted">'+esc(c.detail||'')+'</div></div>'+pill(c.ok?'ok':'failed')+'</div>').join('')||'<div class="muted">No checks reported.</div>';const req=(d.required_failures||[]);if(req.length)h+='<div class="muted">Required failures: '+esc(req.join(', '))+'</div>';box.innerHTML=h;}
 async function loadPerformance(){const d=await j('/api/performance?repeats=1');const box=document.getElementById('performance');if(d.error){box.innerHTML='<span class="muted">'+esc(d.error)+'</span>';return;}let h='<div class="row"><span>Within budgets</span>'+pill(d.within_budgets?'ready':'failed')+'</div><div class="row"><span>Slowest / total median</span><b>'+esc(d.slowest||'none')+' · '+esc(d.total_median_ms||0)+'ms</b></div>';h+=(d.operations||[]).map(o=>'<div class="row"><div>'+esc(o.operation)+' <small class="muted">min '+esc(o.min_ms)+'ms</small></div><div><b>'+esc(o.median_ms)+'ms</b> <small class="muted">/ '+esc(o.budget_ms)+'ms</small> '+pill(o.ok?'ok':'failed')+'</div></div>').join('')||'<div class="muted">No operations measured.</div>';box.innerHTML=h;}
@@ -169,7 +199,7 @@ async function saveTimeline(){const box=document.getElementById('timeline');cons
 function pushEvent(ev){const box=document.getElementById('events');const line='['+ev.ts+'] '+ev.kind+' '+(ev.workflow_id||'')+' '+(ev.task_id||'')+' '+JSON.stringify(ev.payload||{});box.textContent=(line+'\\n'+box.textContent).split('\\n').slice(0,120).join('\\n');}
 function connectEvents(){try{if(eventSource)eventSource.close();}catch(e){}eventSource=new EventSource('/api/events/stream'+(TOKEN?'?token='+encodeURIComponent(TOKEN):''));const dot=document.getElementById('live-dot');const txt=document.getElementById('live-text');eventSource.onopen=()=>{dot.classList.remove('off');txt.textContent='live updates connected';};eventSource.onmessage=(m)=>{try{const ev=JSON.parse(m.data);pushEvent(ev);if(['workflow.created','workflow.finished','task.completed','task.failed','task.awaiting_approval','task.approved','task.rejected'].includes(ev.kind)){loadWorkflows();loadApprovals();}}catch(e){}};eventSource.onerror=()=>{dot.classList.add('off');txt.textContent='live updates reconnecting…';setTimeout(connectEvents,3000);};}
 document.addEventListener('click',e=>{const t=e.target;if(!t||typeof t.closest!=='function')return;const a=t.closest('[data-wf]');if(a){e.preventDefault();showWorkflow(a.getAttribute('data-wf'));return;}const b=t.closest('[data-task]');if(b){decide(b.getAttribute('data-task'),b.getAttribute('data-act'));return;}const act=t.closest('[data-action]');if(act){const fn=window[act.getAttribute('data-action')];if(typeof fn==='function')fn();}});
-loadHealth();loadProjects();loadWorkflows();loadApprovals();loadStudios();loadProviders();loadDoctor();loadCommandCenter();loadReleaseCheck();loadPerformance();connectEvents();"""
+initTheme();greet();loadHealth();loadProjects();loadWorkflows();loadApprovals();loadStudios();loadProviders();loadDoctor();loadCommandCenter();loadReleaseCheck();loadPerformance();connectEvents();"""
 
 DASHBOARD_HTML = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
@@ -180,28 +210,42 @@ DASHBOARD_HTML = """<!doctype html>
 </head><body>
 <header>
  <div class="brand-wrap"><div class="brand-mark" aria-hidden="true">Z</div><div><h1>__PRODUCT__</h1><div class="brand">__BRAND__</div></div></div>
- <div class="live"><span id="live-dot" class="dot off"></span><span id="live-text">live updates off</span></div>
+ <div class="head-actions">
+  <button id="theme-toggle" class="secondary small" type="button" data-action="toggleTheme">☀ Light</button>
+  <div class="live"><span id="live-dot" class="dot off"></span><span id="live-text">live updates off</span></div>
+ </div>
 </header>
 <main>
- <div class="hero"><div class="eyebrow">Studio Console · Local-First</div>
-  <p class="tagline">Plan, render, verify and approve vertical video — every export pixel-checked, <span class="grad">nothing publishes without you</span>.</p></div>
+ <div class="hero"><div class="eyebrow">Studio Console · Local-First · <span id="greeting">Welcome</span></div>
+  <p class="tagline">Plan, render, verify and approve vertical video — every export pixel-checked, <span class="grad">nothing publishes without you</span>.</p>
+  <nav class="quick-actions" aria-label="Quick links">
+   <a class="qa" href="#projects-card">▦ Projects</a>
+   <a class="qa" href="#workflow-card">✎ New workflow</a>
+   <a class="qa" href="#approvals-card">✓ Approvals</a>
+   <a class="qa" href="#workflows-card">⇄ Workflows</a>
+   <a class="qa" href="#voice-card">♪ Voice</a>
+   <a class="qa" href="#timeline-card">☰ Timeline</a>
+   <a class="qa" href="#character-card">◆ Character</a>
+  </nav></div>
  <section class="card"><div class="card-head"><span class="card-ic" aria-hidden="true">◉</span><h2>System</h2></div><div id="health">loading…</div>
   <div class="mt10"><button class="secondary" data-action="loadHealth">Refresh</button></div></section>
- <section class="card"><div class="card-head"><span class="card-ic" aria-hidden="true">▦</span><h2>Projects</h2><span class="badge" id="projects-count"></span></div><div id="projects">loading…</div>
+ <section class="card" id="projects-card"><div class="card-head"><span class="card-ic" aria-hidden="true">▦</span><h2>Projects</h2><span class="badge" id="projects-count"></span></div><div id="projects">loading…</div>
   <input id="pname" placeholder="New project name">
+  <div class="hint">A project keeps its scripts, renders and approvals together in one place.</div>
   <button data-action="createProject">Create project</button></section>
- <section class="card"><div class="card-head"><span class="card-ic" aria-hidden="true">✎</span><h2>New workflow</h2></div>
+ <section class="card" id="workflow-card"><div class="card-head"><span class="card-ic" aria-hidden="true">✎</span><h2>New workflow</h2></div>
   <label>Project <select id="wf-project"></select></label>
   <label>Kind <select id="wf-kind"><option>short</option><option>education</option><option>music</option><option>architecture</option><option>character</option></select></label>
   <label>Request <textarea id="wf-request" rows="3" placeholder="Describe the piece…"></textarea></label>
+  <div class="hint">One or two sentences is plenty. ZERO plans the steps, renders locally, and always asks before publishing.</div>
   <button data-action="submitWorkflow">Plan &amp; run</button>
   <pre id="wf-out" class="hidden"></pre></section>
- <section class="card"><div class="card-head"><span class="card-ic" aria-hidden="true">✓</span><h2>Approvals inbox</h2><span class="badge" id="approvals-count"></span></div><div id="approvals">loading…</div>
+ <section class="card" id="approvals-card"><div class="card-head"><span class="card-ic" aria-hidden="true">✓</span><h2>Approvals inbox</h2><span class="badge" id="approvals-count"></span></div><div id="approvals">loading…</div>
   <div class="muted mt8">Tasks waiting for your decision appear here. Nothing publishes without approval.</div></section>
- <section class="card"><div class="card-head"><span class="card-ic" aria-hidden="true">⇄</span><h2>Workflows</h2><span class="badge" id="workflows-count"></span></div><div id="workflows">loading…</div></section>
+ <section class="card" id="workflows-card"><div class="card-head"><span class="card-ic" aria-hidden="true">⇄</span><h2>Workflows</h2><span class="badge" id="workflows-count"></span></div><div id="workflows">loading…</div></section>
  <section class="card full hidden" id="wf-detail-card"><div class="card-head"><span class="card-ic" aria-hidden="true">≡</span><h2>Workflow detail</h2></div>
   <div id="wf-detail">Select a workflow to see its tasks.</div></section>
- <section class="card"><div class="card-head"><span class="card-ic" aria-hidden="true">♪</span><h2>Voice (offline)</h2></div>
+ <section class="card" id="voice-card"><div class="card-head"><span class="card-ic" aria-hidden="true">♪</span><h2>Voice (offline)</h2></div>
   <label>Text to speak <textarea id="voice-text" rows="2" placeholder="Narration text…"></textarea></label>
   <button data-action="speakVoice">Speak into project</button>
   <label class="mt10">Audio path (inside studio_data) <input id="voice-audio" placeholder="projects/…/narration.wav"></label>
@@ -218,14 +262,14 @@ DASHBOARD_HTML = """<!doctype html>
    <div class="mt10"><button class="secondary" data-action="loadReleaseCheck">Re-run gate</button></div></section>
  <section class="card"><div class="card-head"><span class="card-ic" aria-hidden="true">⚡</span><h2>Performance</h2></div><div id="performance">loading...</div>
    <div class="mt10"><button class="secondary" data-action="loadPerformance">Measure again</button></div></section>
-   <section class="card full"><div class="card-head"><span class="card-ic" aria-hidden="true">☰</span><h2>Production Timeline</h2></div>
+   <section class="card full" id="timeline-card"><div class="card-head"><span class="card-ic" aria-hidden="true">☰</span><h2>Production Timeline</h2></div>
   <label>Project <select id="tl-project"></select></label>
   <label>Workflow ID (optional; blank uses the saved brief) <input id="tl-workflow" placeholder="wfl_..."></label>
   <button class="secondary" data-action="loadTimeline">Load timeline</button>
   <button class="secondary" data-action="saveTimeline">Save snapshot</button>
   <div id="timeline" class="mt10"><span class="muted">Loading...</span></div>
   <div class="muted mt8">Shared read-only view: edit tracks, validation, and production stages with live states. Save snapshot persists production_timeline.json in the project folder.</div></section>
-   <section class="card full"><div class="card-head"><span class="card-ic" aria-hidden="true">◆</span><h2>Character Intelligence</h2></div>
+   <section class="card full" id="character-card"><div class="card-head"><span class="card-ic" aria-hidden="true">◆</span><h2>Character Intelligence</h2></div>
   <label>Project <select id="ci-project"></select></label>
   <label>Pose roles (optional, comma-separated) <input id="ci-roles" placeholder="hook, body, cta"></label>
   <button class="secondary" data-action="loadCharacterIntelligence">Analyse character</button>

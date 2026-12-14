@@ -118,6 +118,29 @@ class TestDashboardCspHardening(unittest.TestCase):
                        "setBadge('projects-count'", "setBadge('approvals-count'"):
             self.assertIn(marker, js, marker)
 
+    def test_friendly_gui_hooks(self):
+        # Friendly pass: light/dark theme toggle (persisted), quick-nav
+        # chips with anchor targets, helper hints, greeting, and
+        # friendly empty states instead of bare "none".
+        for marker in ('data-theme="light"', ".quick-actions", ".qa",
+                       ".empty", ".hint", "scroll-margin-top"):
+            self.assertIn(marker, DASHBOARD_CSS, marker)
+        page = self.client.get("/").get_data(as_text=True)
+        for marker in ('id="theme-toggle"', 'data-action="toggleTheme"',
+                       'id="greeting"', 'class="quick-actions"',
+                       'id="projects-card"', 'id="workflow-card"',
+                       'id="approvals-card"', 'id="workflows-card"',
+                       'id="voice-card"', 'id="timeline-card"',
+                       'id="character-card"', 'href="#workflow-card"',
+                       'href="#character-card"', 'class="hint"'):
+            self.assertIn(marker, page, marker)
+        js = self.client.get("/dashboard.js").get_data(as_text=True)
+        for marker in ("function toggleTheme", "function applyTheme",
+                       "function greet", "zero-theme",
+                       "prefers-color-scheme", "No projects yet",
+                       "No workflows yet", "All clear", "initTheme();greet();"):
+            self.assertIn(marker, js, marker)
+
 
 if __name__ == "__main__":
     unittest.main()

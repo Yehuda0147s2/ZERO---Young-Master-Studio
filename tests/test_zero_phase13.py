@@ -114,6 +114,12 @@ class TestRegistryIntegration(_EnvScrubTestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.root_path = Path(self.tmp.name)
         self.studio = ZeroStudio.open(self.root_path)
+        # Isolate from any ambient local Ollama server: the catalog-shape
+        # test pins the no-language-model honesty case, which must hold on
+        # machines with and without a running Ollama (CI has none).
+        ollama = self.studio.providers.get("ollama")
+        if ollama is not None:
+            ollama.base_url = "http://127.0.0.1:9"
 
     def tearDown(self):
         try:

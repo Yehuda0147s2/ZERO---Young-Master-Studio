@@ -1,5 +1,26 @@
 # Changelog
 
+## 2.0.1 — Live provider installs + ambient-Ollama test isolation (2026-12-14)
+
+Same branch (`zero-2.0.1-stabilization`); ``main`` fast-forwarded to
+match after CI goes green there too.
+
+- **Machine state (nothing downloaded by ZERO itself)**: the Ollama
+  app is running with ``qwen2.5-coder:3b`` pinned in the local
+  git-ignored ``zero.config.json`` (live generation verified through
+  ``OllamaProvider``); Piper + the ``en_US-lessac-medium`` voice are
+  installed live outside the repo (``TOOLS\piper\``) with
+  ``ZERO_PIPER_BIN``/``ZERO_PIPER_VOICE`` persisted — ``piper_tts``
+  available, Windows SAPI still the default TTS route;
+  faster-whisper ``base`` cached via one explicit
+  ``ZERO_STT_ALLOW_DOWNLOAD=1`` first use and verified by a
+  Piper→Whisper round-trip (``tiny.en`` remains the default STT
+  model).
+- **Test isolation**: the offline acceptance test and the Phase 13
+  catalog test assumed no ambient Ollama server; they now point the
+  provider at a dead loopback port so the no-model cases stay pinned
+  deterministically on any machine. Full suite: 464 passing.
+
 ## 2.0.1 — Character Intelligence dashboard panel (Phase 23, 2026-12-14)
 
 Same branch (`zero-2.0.1-stabilization`); ``main`` fast-forwarded to

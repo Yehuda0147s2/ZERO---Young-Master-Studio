@@ -358,6 +358,21 @@ container.
   pose plan, suggestions and problems with escaped rendering. The
   route joined the release-check critical routes (same treatment as
   the Phase 19 timeline route).
+- **Live provider installs (2026-12-14)**: with explicit go-ahead, the
+  three previously gated items completed on the development machine
+  (no repo code changes; ZERO itself still downloads nothing): the
+  Ollama app is running and ZERO's local (git-ignored) config pins
+  ``qwen2.5-coder:3b`` — provider available, live generation verified
+  through ``OllamaProvider``; Piper 2023.11.14-2 +
+  ``en_US-lessac-medium`` voice installed under ``TOOLS\piper\`` with
+  ``ZERO_PIPER_BIN``/``ZERO_PIPER_VOICE`` persisted — ``piper_tts``
+  available, Windows SAPI still the default TTS route; faster-whisper
+  ``base`` downloaded once via ``ZERO_STT_ALLOW_DOWNLOAD=1`` and
+  round-trip verified (Piper WAV → ``base`` transcript), ``tiny.en``
+  remains the default model. Two tests that assumed no ambient Ollama
+  (offline acceptance, Phase 13 catalog) now dead-end the provider
+  locally so the suite is green with or without a running server.
+  Full suite: 464 passing.
 
 ## Tests
 
@@ -466,13 +481,14 @@ Phases 2–23 are complete on `zero-2.0.1-stabilization` (mirrored to
 `main`; GitHub Actions green on both branches). Remaining optional
 follow-ups (none required for the 2.0.1 release):
 
-1. Phase B neural TTS (Piper) — provider code landed in Phase 20; a live
-   install (binary + voice) still needs explicit go-ahead for the
-   one-time download. Until then `piper_tts` reports unavailable honestly.
-2. Configure a local model (Ollama) to enable model story outlines
-   (probed 2026-12-13: no response from 127.0.0.1:11434; installing
-   Ollama + a model remains explicitly gated).
-3. `ZERO_STT_MODEL=base` for better STT accuracy — probed 2026-12-13:
-   `base` is NOT cached on this machine (only `tiny.en` is), so this
-   needs an explicit first-use download decision (~140 MB) via
-   `ZERO_STT_ALLOW_DOWNLOAD=1`.
+1. Phase B neural TTS (Piper) live install — done 2026-12-14 (see
+   above). `piper_tts` is available under the persisted
+   `ZERO_PIPER_*` env vars; making it the default TTS route
+   (`provider.tts = piper_tts`) remains an operator choice — Windows
+   SAPI is still the default.
+2. Configure a local model (Ollama) — done 2026-12-14: app running,
+   `qwen2.5-coder:3b` pinned in the local config; model-assisted
+   planning is available through the existing `--use-model` paths.
+3. `ZERO_STT_MODEL=base` cache — done 2026-12-14: model downloaded
+   once and verified; `tiny.en` remains the default for speed unless
+   `ZERO_STT_MODEL=base` is set.

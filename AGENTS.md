@@ -130,12 +130,15 @@ $py = "..\YoungKushVideoStudio\.venv\Scripts\python.exe"
   no textures, no shadows, Lambert shading only. It is real geometry, not AAA.
 - Voice is offline and Windows-only: TTS uses installed SAPI system voices
   (`windows_sapi`; no voice cloning), STT uses faster-whisper with a cached
-  model (`tiny.en` default; uncached models refuse unless
+  model (`tiny.en` default, `base` also cached on the development
+  machine; uncached models refuse unless
   `ZERO_STT_ALLOW_DOWNLOAD=1`). An opt-in Piper neural TTS provider
-  (`piper_tts`) is wired in code only — it activates solely with a locally
+  (`piper_tts`) activates solely with a locally
   installed piper binary + `.onnx` voice (`ZERO_PIPER_BIN` /
   `ZERO_PIPER_VOICE`); ZERO never downloads either, and SAPI stays the
-  default. Caption text can still be authored directly.
+  default (a live Piper install is present on the development machine
+  under `TOOLS\piper\`, verified 2026-12-14). Caption text can still be
+  authored directly.
 - The education/story studios supply **structure**, not facts. Every claim in
   an exported lesson must be sourced by the user.
 - CC-sourced shorts upscale 1920×1080 → 1080×1920; they are softer than the

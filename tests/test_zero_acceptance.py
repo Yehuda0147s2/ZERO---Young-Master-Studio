@@ -339,6 +339,14 @@ class TestAcceptanceOffline(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name)
         self.studio = ZeroStudio.open(self.root)
+        # Isolate from any ambient local Ollama server: this class pins the
+        # offline/template path, which must behave identically on machines
+        # with and without a running Ollama (CI has none; a developer
+        # machine may). Pointing the provider at a dead port simulates
+        # "no server" deterministically.
+        ollama = self.studio.providers.get("ollama")
+        if ollama is not None:
+            ollama.base_url = "http://127.0.0.1:9"
         self.project = self.studio.create_project("Acceptance Offline")
 
     def tearDown(self):

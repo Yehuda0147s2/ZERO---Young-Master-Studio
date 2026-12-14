@@ -1,5 +1,35 @@
 # Changelog
 
+## 2.0.1 — Model-graph validation hardening (2026-12-14)
+
+Same branch (`zero-2.0.1-stabilization`); ``main`` fast-forwarded to
+match after CI goes green there too.
+
+- **Validation gate** (``zero/orchestrator.py``): a model-authored
+  graph is now accepted only if it has unique keys, existing
+  dependencies, no cycles, a quality task before every publish task,
+  and satisfies the Phase 5 inter-agent contracts the workflow
+  engine enforces at create time. Anything else discards the model
+  plan for the deterministic one at plan time — previously such
+  graphs were accepted by the planner and then failed workflow
+  creation. ``meta.planner`` now truthfully reports ``model`` when a
+  model graph wins.
+- **Canonicalisation**: descriptive keys (``opening``, ``clip``…)
+  are mapped deterministically onto agent names when each agent
+  appears once (dependencies rewritten through the same map), and
+  publish tasks are forced to ``requires_approval=True``. The
+  ``--use-model`` prompt now states the required wiring
+  (animation←video+character, quality←animation,
+  publish←animation+quality).
+- **Live behaviour**: pinned ``qwen2.5-coder:3b`` graphs are rejected
+  and fall back deterministically (safe degradation);
+  ``qwen2.5-coder:7b`` authored a contract-valid graph (1/2 probes
+  accepted). Default planning remains deterministic and offline.
+- **Tests**: canonicalisation + publish gating, planner-meta
+  reporting, and five invalid-graph fallbacks (cycle, dangling dep,
+  duplicate keys, publish without quality, duplicate agents).
+  Full suite: 470.
+
 ## 2.0.1 — Scratch full-scene production + model-plan routing fix (2026-12-14)
 
 Same branch (`zero-2.0.1-stabilization`); ``main`` fast-forwarded to

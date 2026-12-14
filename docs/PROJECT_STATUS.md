@@ -5,7 +5,7 @@ Last updated: 2026-12-13
 
 ## Summary
 
-ZERO 2.0 is **implemented, wired, and tested**: 468/468 tests pass, including
+ZERO 2.0 is **implemented, wired, and tested**: 470/470 tests pass, including
 a full end-to-end pipeline run with the 3D character verified inside the
 exported video, dedicated acceptance tests A–G (educational video, Shorts,
 music, character animation, architecture viz, multi-agent recovery, offline
@@ -387,11 +387,27 @@ container.
   falls back deterministically). Regression tests: model-graph
   engagement + garbage/no-model fallbacks (Phase 5 file) and
   story-narrate routing to configured Piper (voice file). Full
-  suite: 468 passing.
+  suite: 468 passing at the time.
+- **Model-graph validation hardening (2026-12-14)**: model-authored
+  plans are no longer trusted on structure alone. ``_model_plan`` now
+  canonicalises descriptive task keys onto agent names (unique-agent
+  graphs only, topology-preserving), forces publish tasks to require
+  approval, and rejects any graph with duplicate keys, dangling or
+  cyclic dependencies, a publish task without a preceding quality
+  task, or inter-agent contract violations — falling back to the
+  deterministic plan instead of failing at workflow creation. The
+  prompt now states the required wiring explicitly, and
+  ``meta.planner`` truthfully reports ``model`` vs ``deterministic``.
+  Live probes: the pinned ``qwen2.5-coder:3b`` graphs are rejected
+  and safely fall back (3/3); ``qwen2.5-coder:7b`` authored a
+  contract-valid graph (accepted 1/2). Regression tests cover
+  canonicalisation + publish gating and five invalid-graph shapes
+  (cycle, dangling dep, duplicate keys, publish without quality,
+  duplicate agents with descriptive keys). Full suite: 470 passing.
 
 ## Tests
 
-- **468 passed, 0 failed** (`unittest discover`): 90 legacy + 378 new.
+- **470 passed, 0 failed** (`unittest discover`): 90 legacy + 380 new.
 - Highlights: approval-gate restart, cycle rejection, retry-then-succeed,
   cancel during work, recovery requeue (no replay of completed work),
   provider offline refusal, overlay→validator PASS/FAIL pair, full short

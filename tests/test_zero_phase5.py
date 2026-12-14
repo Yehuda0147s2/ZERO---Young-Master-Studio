@@ -211,12 +211,17 @@ class _FakePlannerProvider:
 _MODEL_GRAPH = json.dumps({"tasks": [
     {"key": "script", "agent": "script", "name": "Model script",
      "depends_on": [], "params": {}},
+    {"key": "character", "agent": "character", "name": "Model character",
+     "depends_on": [], "params": {}},
     {"key": "video", "agent": "video", "name": "Model video",
      "depends_on": ["script"], "params": {}},
+    {"key": "animation", "agent": "animation", "name": "Model animation",
+     "depends_on": ["video", "character"], "params": {}},
     {"key": "quality", "agent": "quality", "name": "Model quality",
-     "depends_on": ["video"], "params": {}},
+     "depends_on": ["animation"], "params": {}},
     {"key": "publish", "agent": "publish", "name": "Model publish",
-     "depends_on": ["quality"], "params": {}, "requires_approval": True},
+     "depends_on": ["animation", "quality"], "params": {},
+     "requires_approval": True},
 ]})
 
 
@@ -253,19 +258,53 @@ class TestModelPlanEngages(_EnvScrubTestCase):
     def test_model_graph_replaces_deterministic_when_provider_available(self):
         fake = _FakePlannerProvider(_MODEL_GRAPH)
         self.studio.providers.register(fake)
-        _name, specs, _meta = self.studio.orchestrator.plan(
+        _name, specs, meta = self.studio.orchestrator.plan(
             "A test request", kind="short", options={}, use_model=True)
         self.assertGreaterEqual(fake.calls, 1)
         self.assertEqual([s.key for s in specs],
-                         ["script", "video", "quality", "publish"])
+                         ["script", "character", "video", "animation",
+                          "quality", "publish"])
         self.assertEqual(specs[0].name, "Model script")
+        self.assertEqual(meta["planner"], "model")
+
+    def test_descriptive_keys_canonicalised_and_publish_gated(self):
+        # Small models invent descriptive keys and forget the publish
+        # approval flag; both are repaired deterministically (unique
+        # agents only) instead of discarding an otherwise sound graph.
+        payload = json.dumps({"tasks": [
+            {"key": "opening", "agent": "script", "name": "Opening",
+             "depends_on": [], "params": {}},
+            {"key": "cast", "agent": "character", "name": "Cast",
+             "depends_on": [], "params": {}},
+            {"key": "clip", "agent": "video", "name": "Clip",
+             "depends_on": ["opening"], "params": {}},
+            {"key": "anim", "agent": "animation", "name": "Anim",
+             "depends_on": ["clip", "cast"], "params": {}},
+            {"key": "qc", "agent": "quality", "name": "QC",
+             "depends_on": ["anim"], "params": {}},
+            {"key": "ship", "agent": "publish", "name": "Ship",
+             "depends_on": ["anim", "qc"], "params": {}},
+        ]})
+        fake = _FakePlannerProvider(payload)
+        self.studio.providers.register(fake)
+        _name, specs, meta = self.studio.orchestrator.plan(
+            "A test request", kind="short", options={}, use_model=True)
+        self.assertEqual(meta["planner"], "model")
+        self.assertEqual([s.key for s in specs],
+                         ["script", "character", "video", "animation",
+                          "quality", "publish"])
+        self.assertEqual(specs[2].depends_on, ("script",))
+        self.assertEqual(specs[3].depends_on, ("video", "character"))
+        self.assertEqual(specs[5].name, "Ship")
+        self.assertTrue(specs[5].requires_approval)
 
     def test_garbage_model_output_falls_back_to_deterministic(self):
         fake = _FakePlannerProvider("not json at all")
         self.studio.providers.register(fake)
-        _name, specs, _meta = self.studio.orchestrator.plan(
+        _name, specs, meta = self.studio.orchestrator.plan(
             "A test request", kind="short", options={}, use_model=True)
         self.assertGreaterEqual(fake.calls, 1)
+        self.assertEqual(meta["planner"], "deterministic")
         self.assertIn("timeline", [s.key for s in specs])
         self.assertNotIn("Model script", [s.name for s in specs])
 
@@ -273,6 +312,44 @@ class TestModelPlanEngages(_EnvScrubTestCase):
         _name, specs, _meta = self.studio.orchestrator.plan(
             "A test request", kind="short", options={}, use_model=True)
         self.assertIn("timeline", [s.key for s in specs])
+
+    def test_invalid_model_graphs_fall_back(self):
+        def graph(*tasks):
+            return json.dumps({"tasks": list(tasks)})
+
+        def task(key, agent, deps=(), approval=False):
+            return {"key": key, "agent": agent, "name": key,
+                    "depends_on": list(deps), "params": {},
+                    "requires_approval": approval}
+
+        cases = {
+            "cycle": graph(task("script", "script", ["music"]),
+                            task("music", "music", ["script"])),
+            "dangling_dep": graph(task("script", "script", ["missing_task"])),
+            "duplicate_keys": graph(task("script", "script"),
+                                    task("script", "music")),
+            "publish_without_quality": graph(
+                task("script", "script"),
+                task("character", "character"),
+                task("video", "video", ["script"]),
+                task("animation", "animation", ["video", "character"]),
+                task("publish", "publish", ["animation"], approval=True)),
+            "duplicate_agents_descriptive_keys": graph(
+                task("clip_one", "video"),
+                task("clip_two", "video"),
+                task("cast", "character"),
+                task("anim", "animation", ["clip_one"]),
+                task("qc", "quality", ["anim"]),
+                task("ship", "publish", ["anim", "qc"], approval=True)),
+        }
+        for name, payload in cases.items():
+            with self.subTest(case=name):
+                fake = _FakePlannerProvider(payload)
+                self.studio.providers.register(fake)
+                _name, specs, _meta = self.studio.orchestrator.plan(
+                    "A test request", kind="short", options={}, use_model=True)
+                self.assertGreaterEqual(fake.calls, 1)
+                self.assertIn("timeline", [s.key for s in specs], name)
 
 
 class _FakeProducer(Agent):

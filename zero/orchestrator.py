@@ -3,8 +3,10 @@
 Planning is deterministic first and model-assisted second. A deterministic plan
 always exists, so the platform works offline. If a language model is available
 the orchestrator may ask it for a plan, but only accepts one that names real
-agents, has unique keys and is acyclic. A bad model plan is discarded, not
-executed.
+agents, has unique keys, is acyclic, satisfies the inter-agent contracts and
+gates publish behind approval (descriptive per-task keys are first mapped
+deterministically onto the agent names the contracts key on). A bad model
+plan is discarded, not executed.
 """
 
 from __future__ import annotations
@@ -12,6 +14,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from .agents.contracts import validate_specs
 from .agents.specialists import SPECIALIST_AGENTS
 from .core.models import TaskSpec
 from .errors import ValidationError
@@ -29,6 +32,99 @@ DESCRIPTION = {
     "character": "Character pose sheet only.",
     "custom": "Explicit task list supplied by the caller.",
 }
+
+
+def _model_graph_problems(specs: list[TaskSpec]) -> list[str]:
+    """Hard rules a model-authored graph must satisfy to be accepted.
+
+    Any problem found here discards the model plan in favour of the
+    deterministic one: unique keys, dependencies that exist, acyclic
+    wiring, publish tasks gated by approval and preceded (transitively)
+    by a quality task, plus the inter-agent contracts the workflow
+    engine enforces at create time.
+    """
+    problems: list[str] = []
+    seen: set[str] = set()
+    for spec in specs:
+        if spec.key in seen:
+            problems.append(f"duplicate task key {spec.key!r}")
+        seen.add(spec.key)
+    key_set = seen
+    for spec in specs:
+        for dep in spec.depends_on:
+            if dep not in key_set:
+                problems.append(f"task {spec.key!r} depends on missing {dep!r}")
+
+    remaining = {s.key: {d for d in s.depends_on if d in key_set} for s in specs}
+    progressed = True
+    while remaining and progressed:
+        progressed = False
+        for key in [k for k, deps in remaining.items() if not deps]:
+            del remaining[key]
+            progressed = True
+            for deps in remaining.values():
+                deps.discard(key)
+    if remaining:
+        problems.append(f"dependency cycle involving {sorted(remaining)}")
+
+    by_key = {s.key: s for s in specs}
+
+    def ancestors(key: str) -> set[str]:
+        found: set[str] = set()
+        stack = list(by_key[key].depends_on) if key in by_key else []
+        while stack:
+            current = stack.pop()
+            if current in found or current not in by_key:
+                continue
+            found.add(current)
+            stack.extend(by_key[current].depends_on)
+        return found
+
+    for spec in specs:
+        if spec.agent != "publish":
+            continue
+        if not spec.requires_approval:
+            problems.append(f"publish task {spec.key!r} must require approval")
+        if not any(by_key[k].agent == "quality" for k in ancestors(spec.key)):
+            problems.append(f"publish task {spec.key!r} has no quality task before it")
+
+    problems.extend(validate_specs(specs))
+    return problems
+
+
+def _canonicalise_model_specs(specs: list[TaskSpec]) -> list[TaskSpec]:
+    """Map descriptive model keys onto the agent names contracts key on.
+
+    Small models reliably invent keys like ``plan_morning_routine`` even
+    when told to use agent names, and the engine's contracts address
+    upstream tasks by those canonical names (``video``, ``animation``…).
+    When every agent appears at most once the rename is unambiguous and
+    topology-preserving: each key becomes its agent name and every
+    dependency is rewritten through the same map. Unknown dependency
+    names pass through untouched so validation can report them.
+    Publish tasks are also forced to ``requires_approval=True`` — the
+    platform invariant, whatever the model emitted. Graphs with a
+    repeated agent cannot be renamed unambiguously and are returned
+    unchanged for the strict validator to judge.
+    """
+    agents = [s.agent for s in specs]
+    if len(set(agents)) != len(agents):
+        return specs
+    rename = {s.key: s.agent for s in specs}
+    if len(rename) != len(specs):
+        return specs  # duplicate keys: let the validator report them
+    return [
+        TaskSpec(
+            key=spec.agent,
+            agent=spec.agent,
+            name=spec.name,
+            depends_on=tuple(rename.get(dep, dep) for dep in spec.depends_on),
+            requires_approval=bool(spec.requires_approval) or spec.agent == "publish",
+            max_attempts=spec.max_attempts,
+            params=dict(spec.params),
+        )
+        for spec in specs
+    ]
 
 
 class ZeroOrchestrator:
@@ -66,15 +162,17 @@ class ZeroOrchestrator:
         # could silently drop it, so narration plans stay deterministic.
         narration_requested = bool(
             options.get("narration_text") or options.get("narration_audio") or options.get("script"))
+        planner = "deterministic"
         if use_model and kind != "custom" and not narration_requested:
             modelled = self._model_plan(request, kind, options)
             if modelled:
                 specs = modelled
+                planner = "model"
 
         name = self._name(request, kind)
         meta = {
             "kind": kind,
-            "planner": "deterministic",
+            "planner": planner,
             "request": request,
             "options": options,
             "agents": [spec.agent for spec in specs],
@@ -355,9 +453,13 @@ class ZeroOrchestrator:
             f"Allowed agents: {sorted(AGENT_NAMES)}\n"
             'Return ONLY JSON: {"tasks": [{"key": str, "agent": str, "name": str, '
             '"depends_on": [str], "params": {}}]}\n'
-            "Rules: unique keys, dependency keys must exist, no cycles, at most 12 tasks, "
+            "Rules: use each agent's own name as its task key, unique keys, "
+            "dependency keys must exist, no cycles, at most 12 tasks, "
             "every video task must be followed by quality before publish, and publish must "
-            "have requires_approval true.\n"
+            "have requires_approval true. "
+            "Required wiring: animation depends on video and character; "
+            "quality depends on animation; publish depends on animation and quality. "
+            "Example keys: script, character, video, animation, quality, publish.\n"
             f"Kind: {kind}\nOptions: {json.dumps(options, default=str)}\nRequest: {request}"
         )
         try:
@@ -366,7 +468,8 @@ class ZeroOrchestrator:
             specs = self._custom_plan(data.get("tasks") or [])
         except Exception:  # noqa: BLE001 - any model problem falls back
             return None
-        if len(specs) > 12:
+        specs = _canonicalise_model_specs(specs)
+        if len(specs) > 12 or _model_graph_problems(specs):
             return None
         return specs
 

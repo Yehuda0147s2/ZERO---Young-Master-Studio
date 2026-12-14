@@ -1,5 +1,25 @@
 # Changelog
 
+## 2.0.1 — Character Intelligence dashboard panel (Phase 23, 2026-12-14)
+
+Same branch (`zero-2.0.1-stabilization`); ``main`` fast-forwarded to
+match after CI goes green there too.
+
+- **Character panel** (`zero/web/app.py`): full-width dashboard card over
+  the existing Phase 8 API — project selector (auto-populated and
+  auto-loaded alongside the timeline panel), optional comma-separated
+  pose roles, ready/problems verdict, defined-vs-default indicator,
+  palette chips (hex text, no inline styles), placement fit and
+  caption-safety, motion classes, pose plan, suggestions, and problems.
+  Rendering follows the hardened patterns (``data-action`` dispatch,
+  ``esc()`` on every value).
+- **Release gate**: ``/api/projects/<project_id>/character-intelligence``
+  added to the critical routes in ``zero/release_check.py``.
+- **Tests**: ``tests/test_zero_phase23.py`` — 6 tests (panel hooks, JS
+  wiring + no-inline-handlers, endpoint shape on a fresh project,
+  roles-driven pose plan, 404 mapping, critical-route listing).
+  Full suite: 464.
+
 ## 2.0.1 — Operator dashboard cards: release check + performance (Phase 22, 2026-12-14)
 
 Same branch (`zero-2.0.1-stabilization`); ``main`` fast-forwarded to

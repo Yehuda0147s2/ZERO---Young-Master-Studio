@@ -33,6 +33,7 @@ _CRITICAL_ROUTES = (
     "/api/render-backends", "/api/video-styles",
     "/api/command-center", "/api/performance", "/api/release-check",
     "/api/projects", "/api/projects/<project_id>/shared-timeline",
+    "/api/projects/<project_id>/character-intelligence",
     "/api/workflows", "/api/pending-approvals",
     "/dashboard.css", "/dashboard.js",
 )

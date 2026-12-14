@@ -111,3 +111,7 @@ phase's tests pass; Phases 3–16 stay untouched until Phase 2 is verified.
 - [x] **Phase 22 - Operator dashboard cards**: Release Check +
   Performance cards over the existing Phase 15/16 endpoints (auto-loaded,
   escaped, refreshable). 6 regression tests; full suite 458 passing.
+- [x] **Phase 23 - Character Intelligence dashboard panel**: read-only
+  card over the Phase 8 API (project select, pose roles, palette,
+  placement/motion, pose plan, suggestions). 6 regression tests; full
+  suite 464 passing.

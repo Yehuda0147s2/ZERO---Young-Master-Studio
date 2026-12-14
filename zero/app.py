@@ -449,22 +449,53 @@ class ZeroStudio:
               required=False)
 
         providers = self.providers.health()
-        text_ready = any(p["available"] for p in providers["providers"] if "text" in p["capabilities"])
+        defaults = providers.get("defaults") or {}
+
+        def configured_note(capability: str, ready: list[str]) -> str:
+            configured = str(defaults.get(capability) or "")
+            if configured and configured not in ready:
+                suffix = "; using fallback" if ready else ""
+                return f" (configured {configured} unavailable{suffix})"
+            return ""
+
+        text_ready_ids = [p["id"] for p in providers["providers"]
+                          if p["available"] and "text" in p["capabilities"]]
         check(
             "language_model",
-            text_ready,
-            "model available" if text_ready else "offline template planner only",
+            bool(text_ready_ids),
+            ("model available" if text_ready_ids else "offline template planner only")
+            + configured_note("text", text_ready_ids),
             required=False,
         )
         for capability, label in (("tts", "text_to_speech"), ("stt", "speech_to_text")):
             ready = [p["id"] for p in providers["providers"]
                      if p["available"] and capability in p["capabilities"]]
-            check(
-                label,
-                bool(ready),
-                f"{capability} via {', '.join(ready)}" if ready else f"no {capability} provider available",
-                required=False,
-            )
+            detail = (
+                f"{capability} via {', '.join(ready)}" if ready
+                else f"no {capability} provider available"
+            ) + configured_note(capability, ready)
+            check(label, bool(ready), detail, required=False)
+
+        # Storage visibility: renders/pose sheets accumulate silently, so
+        # doctor reports where the bytes are (whole data dir + projects).
+        data_bytes, data_files = _tree_usage(self.config.data_dir)
+        project_sizes = []
+        for project in self.projects.list(include_archived=True):
+            usage = self.projects.storage(project.id)
+            project_sizes.append({
+                "id": project.id,
+                "name": project.name,
+                "bytes": usage["bytes"],
+                "files": usage["files"],
+            })
+        project_sizes.sort(key=lambda item: item["bytes"], reverse=True)
+        storage = {
+            "data_dir": str(self.config.data_dir),
+            "bytes": data_bytes,
+            "files": data_files,
+            "projects_bytes": sum(item["bytes"] for item in project_sizes),
+            "largest_projects": project_sizes[:5],
+        }
 
         required_ok = all(c["ok"] for c in checks if c["required"])
         return {
@@ -481,6 +512,7 @@ class ZeroStudio:
             "pending_approvals": len(self.pending_approvals()),
             "database": db_report,
             "data_dir": str(self.config.data_dir),
+            "storage": storage,
             "kinds": list(KINDS),
         }
 
@@ -673,6 +705,22 @@ def _module_detail(name: str) -> str:
         return getattr(module, "__version__", "installed")
     except ImportError:
         return "not installed"
+
+
+def _tree_usage(root: Path) -> tuple[int, int]:
+    """Total (bytes, files) under ``root``; unreadable entries are skipped."""
+    total = 0
+    files = 0
+    if not root.exists():
+        return 0, 0
+    for entry in root.rglob("*"):
+        try:
+            if entry.is_file():
+                total += entry.stat().st_size
+                files += 1
+        except OSError:
+            continue
+    return total, files
 
 
 def open_studio(root: Path | str | None = None) -> ZeroStudio:

@@ -235,6 +235,29 @@ class TestBackupRestoreStudio(_EnvScrubTestCase):
         self.assertIn("integrity ok", checks["database"]["detail"])
         self.assertTrue(doctor["database"]["ok"])
 
+    def test_doctor_reports_storage_usage(self):
+        project = self.studio.create_project("Heavy Project")
+        root = Path(self.studio.projects.get(project["id"]).root)
+        (root / "blob.bin").write_bytes(b"x" * 12345)
+        storage = self.studio.doctor()["storage"]
+        self.assertGreaterEqual(storage["bytes"], 12345)
+        self.assertGreaterEqual(storage["projects_bytes"], 12345)
+        self.assertGreaterEqual(storage["files"], 1)
+        largest = storage["largest_projects"]
+        self.assertEqual(largest[0]["name"], "Heavy Project")
+        self.assertGreaterEqual(largest[0]["bytes"], 12345)
+        sizes = [item["bytes"] for item in largest]
+        self.assertEqual(sizes, sorted(sizes, reverse=True))
+
+    def test_doctor_flags_unavailable_configured_tts_route(self):
+        self.studio.providers.config.set("provider.tts", "piper_tts")
+        with mock.patch.dict(os.environ, {
+                "ZERO_PIPER_BIN": "", "ZERO_PIPER_VOICE": ""}):
+            doctor = self.studio.doctor()
+        checks = {c["check"]: c for c in doctor["checks"]}
+        self.assertIn("configured piper_tts unavailable",
+                      checks["text_to_speech"]["detail"])
+
     def test_web_database_endpoints(self):
         client = create_app(self.studio, api_token="").test_client()
         status = client.get("/api/database")

@@ -1,5 +1,29 @@
 # Changelog
 
+## 2.0.1 — Doctor storage report + configured-route honesty (2026-12-14)
+
+Same branch (`zero-2.0.1-stabilization`); ``main`` fast-forwarded to
+match after CI goes green there too.
+
+- **Storage block** (``zero/app.py`` ``doctor()``): reports data-dir
+  bytes/files, total project bytes, and the five largest projects —
+  renders and pose sheets accumulate silently, so growth is now
+  visible in the standard diagnostic. Live on this machine: data dir
+  230,460,860 bytes / 448 files, projects 218,233,089 bytes, largest
+  projects listed by name.
+- **Configured-route honesty**: capability checks append
+  "(configured X unavailable; using fallback)" when the
+  ``provider.<capability>`` pin names a provider that is not
+  currently available, instead of presenting the fallback provider as
+  if it were the configuration. Verified live: with ``piper_tts``
+  pinned but ``ZERO_PIPER_*`` absent from the shell, doctor reports
+  "tts via windows_sapi (configured piper_tts unavailable; using
+  fallback)".
+- **Cost**: doctor median ~72 ms → ~390 ms here (storage walk);
+  10 s perf budget unaffected (``perf`` still within budgets).
+- **Tests**: storage reporting and unavailable-configured-TTS flag in
+  ``tests/test_zero_phase3.py``. Full suite: 472.
+
 ## 2.0.1 — Model-graph validation hardening (2026-12-14)
 
 Same branch (`zero-2.0.1-stabilization`); ``main`` fast-forwarded to

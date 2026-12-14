@@ -5,7 +5,7 @@ Last updated: 2026-12-13
 
 ## Summary
 
-ZERO 2.0 is **implemented, wired, and tested**: 470/470 tests pass, including
+ZERO 2.0 is **implemented, wired, and tested**: 472/472 tests pass, including
 a full end-to-end pipeline run with the 3D character verified inside the
 exported video, dedicated acceptance tests A–G (educational video, Shorts,
 music, character animation, architecture viz, multi-agent recovery, offline
@@ -403,11 +403,23 @@ container.
   contract-valid graph (accepted 1/2). Regression tests cover
   canonicalisation + publish gating and five invalid-graph shapes
   (cycle, dangling dep, duplicate keys, publish without quality,
-  duplicate agents with descriptive keys). Full suite: 470 passing.
+  duplicate agents with descriptive keys). Full suite: 470 passing
+  at the time.
+- **Doctor visibility (2026-12-14)**: ``doctor`` now reports a
+  ``storage`` block (data-dir bytes/files, total project bytes, and
+  the five largest projects by size) so render/pose-sheet accumulation
+  is visible before it becomes a disk problem. Capability checks also
+  flag a configured-but-unavailable provider route instead of silently
+  presenting the fallback as the configuration (e.g. "tts via
+  windows_sapi (configured piper_tts unavailable; using fallback)" —
+  reproduced live in a shell missing the ``ZERO_PIPER_*`` env vars).
+  Doctor median cost rose ~72ms → ~390ms on this machine (storage
+  walk), still far inside its 10s perf budget. Regression tests in
+  the Phase 3 file. Full suite: 472 passing.
 
 ## Tests
 
-- **470 passed, 0 failed** (`unittest discover`): 90 legacy + 380 new.
+- **472 passed, 0 failed** (`unittest discover`): 90 legacy + 382 new.
 - Highlights: approval-gate restart, cycle rejection, retry-then-succeed,
   cancel during work, recovery requeue (no replay of completed work),
   provider offline refusal, overlay→validator PASS/FAIL pair, full short
@@ -486,9 +498,10 @@ container.
   `ZERO_STT_ALLOW_DOWNLOAD=1`); a narration longer than the source clip is
   truncated to the source duration (surfaced as a VideoAgent warning — use
   footage at least as long as the narration); CC upscaling softness;
-  synthetic sample assets are test tones/footage only. Disk headroom is low
-  (~1.7 GB free at last doctor check) — renders are ~2 MB per short but pose
-  sheets add up.
+  synthetic sample assets are test tones/footage only. Disk headroom was
+  restored by the 2026-12-14 cleanup (20.99 GB free at the latest doctor
+  check; the data dir itself is ~230 MB — ``doctor`` now reports per-project
+  storage so accumulation stays visible).
 - Two bugs were found *by* the new tests and fixed (approve() not restarting
   the runner; approval ordering tie on 1-second timestamps).
 

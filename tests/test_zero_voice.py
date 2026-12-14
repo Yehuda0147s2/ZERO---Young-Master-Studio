@@ -255,6 +255,57 @@ class TestPiperProviderOptIn(unittest.TestCase):
         self.assertEqual(calls[0][1], "Routed to Piper.")
 
 
+class TestNarrateRoutesToConfiguredPiper(unittest.TestCase):
+    """Story-studio narrate() must honor provider.tts = piper_tts.
+
+    Regression coverage for the live scratch production: with Piper
+    configured as the TTS route, narration records piper_tts (and the
+    text reaches the piper binary on stdin) instead of silently using
+    whichever provider happens to be first available.
+    """
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        fake_bin = self.root / "piperfake"
+        fake_bin.write_bytes(b"fake")
+        voice = self.root / "en_US-test-medium.onnx"
+        voice.write_bytes(b"ONNXfake")
+        env_patcher = mock.patch.dict(os.environ, {
+            "ZERO_PIPER_BIN": str(fake_bin),
+            "ZERO_PIPER_VOICE": str(voice),
+        })
+        env_patcher.start()
+        self.addCleanup(env_patcher.stop)
+        self.studio = ZeroStudio.open(self.root)
+        self.addCleanup(self.studio.close)
+        self.studio.providers.config.set("provider.tts", "piper_tts")
+        self.project = self.studio.create_project("Narration Routing")
+
+    def test_narrate_uses_piper_when_configured(self):
+        calls = []
+
+        def fake_run(cmd, input=None, **kwargs):
+            calls.append((list(cmd), input))
+            out = Path(cmd[cmd.index("--output_file") + 1])
+            out.parent.mkdir(parents=True, exist_ok=True)
+            with wave.open(str(out), "wb") as handle:
+                handle.setnchannels(1)
+                handle.setsampwidth(2)
+                handle.setframerate(8000)
+                handle.writeframes(b"\x00\x00" * 400)
+            return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+
+        story = self.studio.studios.get("story")
+        with mock.patch("zero.providers.base.subprocess.run",
+                        side_effect=fake_run):
+            result = story.narrate(
+                self.project["id"], "Hello from the configured Piper route.")
+        self.assertEqual(result["provider"], "piper_tts")
+        self.assertEqual(calls[0][1], "Hello from the configured Piper route.")
+
+
 @unittest.skipUnless(IS_WINDOWS, "Windows SAPI requires Windows")
 class TestSapiTtsReal(unittest.TestCase):
     def setUp(self):

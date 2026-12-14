@@ -341,6 +341,11 @@ class ZeroOrchestrator:
     ) -> list[TaskSpec] | None:
         try:
             provider = self.providers.select("structured")
+            if getattr(provider, "id", "") == "offline":
+                # Structured selection prefers the offline template
+                # provider; model planning needs a real model, so fall
+                # through to text routing (which skips offline).
+                provider = self.providers.select("text")
         except Exception:  # noqa: BLE001 - fall back to the deterministic plan
             return None
         if getattr(provider, "id", "") == "offline":

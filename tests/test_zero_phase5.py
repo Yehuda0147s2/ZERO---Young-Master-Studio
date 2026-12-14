@@ -31,6 +31,7 @@ from zero.cli import main as cli_main
 from zero.core.models import TaskSpec, TaskStatus
 from zero.core.workflow import WorkflowEngine
 from zero.errors import NotFound, ValidationError
+from zero.providers.base import Capability, ProviderStatus
 from zero.web import create_app
 
 _DATA_DIR_VARS = ("ZERO_DATA_DIR", "ZERO_DB_PATH", "ZERO_PROJECTS_DIR",
@@ -182,6 +183,96 @@ class TestPlannerContracts(_EnvScrubTestCase):
             "A test request", kind="short",
             options={"narration_text": "hello world"}, use_model=False)
         self.assertEqual(validate_specs(specs), [])
+
+
+class _FakePlannerProvider:
+    """Deterministic stand-in for a local model used as plan author."""
+
+    id = "fake_planner"
+    capabilities = (Capability.TEXT, Capability.STRUCTURED)
+
+    def __init__(self, payload: str) -> None:
+        self.payload = payload
+        self.calls = 0
+
+    def status(self):
+        return ProviderStatus(True, "fake planner ok", True)
+
+    def generate_text(self, prompt, system="", max_tokens=800):
+        self.calls += 1
+        return self.payload
+
+    def describe(self):
+        return {"id": self.id,
+                "capabilities": [str(c) for c in self.capabilities],
+                "available": True, "detail": "fake planner ok"}
+
+
+_MODEL_GRAPH = json.dumps({"tasks": [
+    {"key": "script", "agent": "script", "name": "Model script",
+     "depends_on": [], "params": {}},
+    {"key": "video", "agent": "video", "name": "Model video",
+     "depends_on": ["script"], "params": {}},
+    {"key": "quality", "agent": "quality", "name": "Model quality",
+     "depends_on": ["video"], "params": {}},
+    {"key": "publish", "agent": "publish", "name": "Model publish",
+     "depends_on": ["quality"], "params": {}, "requires_approval": True},
+]})
+
+
+class TestModelPlanEngages(_EnvScrubTestCase):
+    """--use-model planning must reach a real model provider.
+
+    Regression: _model_plan selected the "structured" capability,
+    whose routing returns the offline template provider first, so
+    model planning silently never engaged unless provider.structured
+    was explicitly configured.
+    """
+
+    def setUp(self):
+        self._scrub_env()
+        self.tmp = tempfile.TemporaryDirectory()
+        self.studio = ZeroStudio.open(Path(self.tmp.name))
+        # Isolate from any ambient local Ollama server (see offline
+        # acceptance test): the fake provider must be the only model.
+        ollama = self.studio.providers.get("ollama")
+        if ollama is not None:
+            ollama.base_url = "http://127.0.0.1:9"
+
+    def tearDown(self):
+        try:
+            self.studio.close()
+        except Exception:
+            pass
+        try:
+            self.tmp.cleanup()
+        except Exception:
+            pass
+        self._restore_env()
+
+    def test_model_graph_replaces_deterministic_when_provider_available(self):
+        fake = _FakePlannerProvider(_MODEL_GRAPH)
+        self.studio.providers.register(fake)
+        _name, specs, _meta = self.studio.orchestrator.plan(
+            "A test request", kind="short", options={}, use_model=True)
+        self.assertGreaterEqual(fake.calls, 1)
+        self.assertEqual([s.key for s in specs],
+                         ["script", "video", "quality", "publish"])
+        self.assertEqual(specs[0].name, "Model script")
+
+    def test_garbage_model_output_falls_back_to_deterministic(self):
+        fake = _FakePlannerProvider("not json at all")
+        self.studio.providers.register(fake)
+        _name, specs, _meta = self.studio.orchestrator.plan(
+            "A test request", kind="short", options={}, use_model=True)
+        self.assertGreaterEqual(fake.calls, 1)
+        self.assertIn("timeline", [s.key for s in specs])
+        self.assertNotIn("Model script", [s.name for s in specs])
+
+    def test_no_model_still_deterministic(self):
+        _name, specs, _meta = self.studio.orchestrator.plan(
+            "A test request", kind="short", options={}, use_model=True)
+        self.assertIn("timeline", [s.key for s in specs])
 
 
 class _FakeProducer(Agent):

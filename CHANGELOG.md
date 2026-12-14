@@ -1,5 +1,28 @@
 # Changelog
 
+## 2.0.1 — Scratch full-scene production + model-plan routing fix (2026-12-14)
+
+Same branch (`zero-2.0.1-stabilization`); ``main`` fast-forwarded to
+match after CI goes green there too.
+
+- **Scratch production test**: a brand-new project rendered a full
+  7-scene scripted short from scratch (1080x1920, final-quality
+  character, Piper narration via ``provider.tts = piper_tts`` in the
+  local config): workflow Completed, character presence PASS,
+  quality PASS, poster beside the export; whisper-``base``
+  transcription of the exported audio confirms every scripted line.
+- **Bug fix** (``zero/orchestrator.py``): ``_model_plan`` selected
+  the "structured" capability, which resolves to the offline
+  template provider by design, so ``--use-model`` planning silently
+  never engaged. It now falls through to text routing when
+  structured resolves offline. Verified live: ``plan --use-model``
+  returns a model-authored task graph from the local Ollama model;
+  garbage model output still falls back to the deterministic plan.
+- **Tests**: model-graph engagement, garbage-output fallback and
+  no-model fallback (``tests/test_zero_phase5.py``); story
+  ``narrate()`` routing to configured Piper
+  (``tests/test_zero_voice.py``). Full suite: 468.
+
 ## 2.0.1 — Live provider installs + ambient-Ollama test isolation (2026-12-14)
 
 Same branch (`zero-2.0.1-stabilization`); ``main`` fast-forwarded to

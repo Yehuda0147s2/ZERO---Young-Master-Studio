@@ -5,7 +5,7 @@ Last updated: 2026-12-13
 
 ## Summary
 
-ZERO 2.0 is **implemented, wired, and tested**: 464/464 tests pass, including
+ZERO 2.0 is **implemented, wired, and tested**: 468/468 tests pass, including
 a full end-to-end pipeline run with the 3D character verified inside the
 exported video, dedicated acceptance tests A–G (educational video, Shorts,
 music, character animation, architecture viz, multi-agent recovery, offline
@@ -372,11 +372,26 @@ container.
   remains the default model. Two tests that assumed no ambient Ollama
   (offline acceptance, Phase 13 catalog) now dead-end the provider
   locally so the suite is green with or without a running server.
-  Full suite: 464 passing.
+  Full suite: 464 passing at the time.
+- **Scratch production + provider-routing fixes (2026-12-14)**: a new
+  from-scratch project rendered a full 7-scene scripted short
+  (1080x1920, final-quality character, presence PASS + quality PASS)
+  narrated by Piper (``provider.tts = piper_tts`` in the local
+  config); whisper-``base`` transcription of the export confirms the
+  narration landed. Testing exposed a real bug: ``--use-model``
+  plan-level model planning never engaged because ``_model_plan``
+  selected the "structured" capability, which resolves to the
+  offline template provider by design; it now falls through to text
+  routing when structured resolves offline (live Ollama graph
+  verified via ``plan --use-model``; garbage model output still
+  falls back deterministically). Regression tests: model-graph
+  engagement + garbage/no-model fallbacks (Phase 5 file) and
+  story-narrate routing to configured Piper (voice file). Full
+  suite: 468 passing.
 
 ## Tests
 
-- **464 passed, 0 failed** (`unittest discover`): 90 legacy + 374 new.
+- **468 passed, 0 failed** (`unittest discover`): 90 legacy + 378 new.
 - Highlights: approval-gate restart, cycle rejection, retry-then-succeed,
   cancel during work, recovery requeue (no replay of completed work),
   provider offline refusal, overlay→validator PASS/FAIL pair, full short

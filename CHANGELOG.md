@@ -1,5 +1,31 @@
 # Changelog
 
+## 2.0.1 — Professional dashboard GUI redesign (2026-12-14)
+
+Same branch (`zero-2.0.1-stabilization`); ``main`` fast-forwarded to
+match after CI goes green there too.
+
+- **Design system** (``zero/web/app.py`` ``DASHBOARD_CSS``): tokenised
+  CSS custom properties (surfaces, borders, text, semantic ok/warn/bad
+  colours, radius/shadow/focus rings), ambient gradient background,
+  sticky blurred header with gradient brand mark, hero strip, icon
+  card heads with count badges, gradient progress bars, pill status
+  chips with semantic colours, hover/focus states, custom scrollbars,
+  responsive single-column layout under 680px, and
+  ``prefers-reduced-motion`` support. Every JS-dependent class
+  (``.card``, ``.row``, ``.pill``, ``.bar>div``, ``.task`` …) and
+  test-pinned hook is preserved.
+- **Structured panels**: Providers and Doctor now render as rows with
+  availability/ok pills (plus configured routes and a storage summary
+  with human-readable sizes via ``fmtBytes``) instead of raw JSON
+  dumps. Projects/Workflows/Approvals cards show live count badges.
+- **Security posture unchanged**: CSS/JS stay external
+  (``/dashboard.css``, ``/dashboard.js``), handlers stay delegated
+  via ``data-action``, CSP still has no ``'unsafe-inline'``.
+- **Tests**: ``test_pro_design_system_hooks`` in
+  ``tests/test_zero_phase17.py`` pins the design-system markers,
+  badge ids and structured-rendering JS. Full suite: 473.
+
 ## 2.0.1 — Doctor storage report + configured-route honesty (2026-12-14)
 
 Same branch (`zero-2.0.1-stabilization`); ``main`` fast-forwarded to

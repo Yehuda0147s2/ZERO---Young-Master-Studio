@@ -1,11 +1,11 @@
 # Project Status — ZERO 2.0
 
 **ZERO — YOUNG MASTER 3D STUDIO** · Created under YoungKush Studio M.A.
-Last updated: 2026-12-13
+Last updated: 2026-12-14
 
 ## Summary
 
-ZERO 2.0 is **implemented, wired, and tested**: 472/472 tests pass, including
+ZERO 2.0 is **implemented, wired, and tested**: 473/473 tests pass, including
 a full end-to-end pipeline run with the 3D character verified inside the
 exported video, dedicated acceptance tests A–G (educational video, Shorts,
 music, character animation, architecture viz, multi-agent recovery, offline
@@ -416,10 +416,22 @@ container.
   Doctor median cost rose ~72ms → ~390ms on this machine (storage
   walk), still far inside its 10s perf budget. Regression tests in
   the Phase 3 file. Full suite: 472 passing.
+- **Pro GUI redesign (2026-12-14)**: the web dashboard got a
+  professional design system — tokenised CSS variables, ambient
+  gradient background, sticky blurred header with brand mark, hero
+  strip, icon card heads with live count badges (projects/workflows/
+  approvals), semantic status pills, gradient progress bars, and
+  structured Providers/Doctor panels (availability pills, configured
+  routes, storage summary with human-readable sizes) instead of raw
+  JSON. CSP/no-unsafe-inline posture and all ``data-action``
+  delegation preserved; every test-pinned id/string/class hook kept.
+  Regression test ``test_pro_design_system_hooks`` in the Phase 17
+  file. Full suite: 473 passing. Verified live on the running
+  dashboard (GET / 200 with new markup).
 
 ## Tests
 
-- **472 passed, 0 failed** (`unittest discover`): 90 legacy + 382 new.
+- **473 passed, 0 failed** (`unittest discover`): 90 legacy + 383 new.
 - Highlights: approval-gate restart, cycle rejection, retry-then-succeed,
   cancel during work, recovery requeue (no replay of completed work),
   provider offline refusal, overlay→validator PASS/FAIL pair, full short

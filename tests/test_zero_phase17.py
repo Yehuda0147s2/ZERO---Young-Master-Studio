@@ -99,6 +99,25 @@ class TestDashboardCspHardening(unittest.TestCase):
         self.assertIn(".bar>div", DASHBOARD_CSS)  # .bar-fill is a .bar child
         self.assertIn("el.style.width", DASHBOARD_JS)
 
+    def test_pro_design_system_hooks(self):
+        # Pro redesign: tokenised CSS, brand mark + hero, icon card heads
+        # with count badges, structured Providers/Doctor rendering.
+        for marker in (":root", ".card-head", ".card-ic", ".brand-mark",
+                       ".badge", ".hero", "prefers-reduced-motion",
+                       ".bar>div"):
+            self.assertIn(marker, DASHBOARD_CSS, marker)
+        page = self.client.get("/").get_data(as_text=True)
+        for marker in ("brand-mark", 'class="hero"', "card-head",
+                       'id="projects-count"', 'id="approvals-count"',
+                       'id="workflows-count"', 'class="foot"'):
+            self.assertIn(marker, page, marker)
+        js = self.client.get("/dashboard.js").get_data(as_text=True)
+        for marker in ("function fmtBytes", "function setBadge",
+                       "largest_projects",
+                       "p.available?'available':'unavailable'",
+                       "setBadge('projects-count'", "setBadge('approvals-count'"):
+            self.assertIn(marker, js, marker)
+
 
 if __name__ == "__main__":
     unittest.main()

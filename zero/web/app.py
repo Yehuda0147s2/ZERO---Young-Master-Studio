@@ -45,58 +45,121 @@ MAX_BODY_BYTES = 1_048_576
 def _is_loopback(host: str) -> bool:
     return (host or "").strip().lower() in LOOPBACK_HOSTS
 
-DASHBOARD_CSS = """ body{font-family:Segoe UI,system-ui,sans-serif;background:#0e0d14;color:#eceaf2;margin:0}
- header{padding:18px 24px;border-bottom:1px solid #2a2738;display:flex;justify-content:space-between;align-items:center}
- h1{margin:0;font-size:22px;letter-spacing:.5px}
- .brand{color:#c8c4d6;font-size:13px;margin-top:4px}
- .live{font-size:12px;color:#9a96ab}
- .live .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#4ade80;margin-right:6px}
- .live .dot.off{background:#666}
- main{padding:24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
- .card{background:#17161f;border:1px solid #2a2738;border-radius:10px;padding:16px}
- .card h2{margin:0 0 10px;font-size:15px}
- .card.full{grid-column:1/-1}
- button{background:#ce2c5c;color:#fff;border:0;border-radius:6px;padding:8px 14px;cursor:pointer}
- button.secondary{background:#2a2738}
- button.small{padding:4px 10px;font-size:12px}
- button.danger{background:#7a1f3d}
- input,select,textarea{background:#0e0d14;color:#eceaf2;border:1px solid #3a3648;border-radius:6px;padding:8px;width:100%;box-sizing:border-box;margin:4px 0 10px}
- pre{white-space:pre-wrap;font-size:12px;max-height:320px;overflow:auto;background:#0e0d14;padding:10px;border-radius:8px}
- .pill{display:inline-block;background:#2a2738;border-radius:999px;padding:2px 10px;font-size:12px;margin-right:6px}
- .pill.ready{background:#14532d}
- .pill.waiting{background:#78350f}
- .pill.failed{background:#7f1d1d}
- .pill.done{background:#14532d}
- .row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #2a2738}
- .row:last-child{border-bottom:0}
- .muted{color:#9a96ab;font-size:12px}
- .task{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #2a2738}
- .task:last-child{border-bottom:0}
- .bar{height:6px;background:#2a2738;border-radius:3px;overflow:hidden;margin-top:4px}
- .bar>div{height:100%;background:#ce2c5c}
- a{color:#f472b6}
- .hidden{display:none}
-.mt8{margin-top:8px}
-.mt10{display:block;margin-top:10px}
-.grow{flex:1}
-h3.art-head{margin:14px 0 6px;font-size:13px}"""
+DASHBOARD_CSS = """:root{
+--bg:#0b0a12;--panel:#15131f;--panel-2:#1a1828;--inset:#0d0c16;
+--border:#27243a;--border-strong:#3a3554;
+--text:#f0eef7;--muted:#9d98b3;--faint:#6f6a87;
+--accent:#e5346b;--accent-2:#8b5cf6;--accent-soft:rgba(229,52,107,.14);
+--good:#34d399;--good-bg:rgba(52,211,153,.13);
+--warn:#fbbf24;--warn-bg:rgba(251,191,36,.13);
+--bad:#f87171;--bad-bg:rgba(248,113,113,.13);
+--info:#7dd3fc;--info-bg:rgba(125,211,252,.12);
+--radius:16px;--shadow:0 10px 30px rgba(0,0,0,.35),0 2px 8px rgba(0,0,0,.25);
+--focus:0 0 0 3px rgba(229,52,107,.35)}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",sans-serif;color:var(--text);margin:0;min-height:100vh;
+background:
+ radial-gradient(900px 480px at 12% -8%,rgba(229,52,107,.16),transparent 60%),
+ radial-gradient(900px 520px at 92% -10%,rgba(139,92,246,.15),transparent 60%),
+ radial-gradient(700px 500px at 50% 115%,rgba(56,189,248,.07),transparent 60%),
+ var(--bg)}
+::selection{background:rgba(229,52,107,.45)}
+header{position:sticky;top:0;z-index:20;padding:14px 28px;display:flex;justify-content:space-between;align-items:center;gap:16px;
+background:rgba(13,12,22,.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--border)}
+.brand-wrap{display:flex;align-items:center;gap:14px;min-width:0}
+.brand-mark{width:44px;height:44px;flex:0 0 auto;display:grid;place-items:center;border-radius:12px;font-size:22px;font-weight:800;color:#fff;
+background:linear-gradient(135deg,var(--accent),var(--accent-2));box-shadow:0 6px 18px rgba(229,52,107,.45),inset 0 1px 0 rgba(255,255,255,.35)}
+h1{margin:0;font-size:20px;font-weight:700;letter-spacing:.2px;white-space:nowrap}
+.brand{color:var(--muted);font-size:12.5px;margin-top:2px;letter-spacing:.04em}
+.live{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);border:1px solid var(--border);border-radius:999px;padding:6px 12px;background:rgba(21,19,31,.7)}
+.live .dot{width:8px;height:8px;border-radius:50%;background:var(--good);box-shadow:0 0 0 0 rgba(52,211,153,.5);animation:pulse 2s infinite}
+.live .dot.off{background:#5b5673;animation:none;box-shadow:none}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(52,211,153,.45)}70%{box-shadow:0 0 0 7px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
+main{padding:26px 28px 10px;max-width:1440px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:18px;align-items:start}
+.hero{grid-column:1/-1;padding:26px 30px;border-radius:var(--radius);border:1px solid var(--border);position:relative;overflow:hidden;
+background:linear-gradient(120deg,rgba(229,52,107,.16),rgba(139,92,246,.10) 55%,rgba(21,19,31,.4)),var(--panel);box-shadow:var(--shadow)}
+.hero::after{content:"";position:absolute;inset:auto -60px -90px auto;width:280px;height:280px;border-radius:50%;background:radial-gradient(circle,rgba(229,52,107,.28),transparent 65%)}
+.hero .eyebrow{font-size:11px;font-weight:700;letter-spacing:.22em;color:#f9a8c0;text-transform:uppercase}
+.hero .tagline{margin:8px 0 0;font-size:19px;line-height:1.45;max-width:760px;color:var(--text);position:relative;z-index:1}
+.hero .tagline .grad{background:linear-gradient(90deg,#fb7185,#a78bfa);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:700}
+.card{background:linear-gradient(180deg,var(--panel-2),var(--panel));border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;box-shadow:var(--shadow);transition:border-color .18s ease,transform .18s ease}
+.card:hover{border-color:var(--border-strong)}
+.card h2{margin:0;font-size:15px;font-weight:650;letter-spacing:.01em}
+.card.full{grid-column:1/-1}
+.card-head{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding-bottom:12px;border-bottom:1px solid var(--border)}
+.card-ic{width:30px;height:30px;flex:0 0 auto;display:grid;place-items:center;border-radius:9px;font-size:14px;color:#fda4af;background:var(--accent-soft);border:1px solid rgba(229,52,107,.35)}
+.badge{margin-left:auto;min-width:24px;text-align:center;font-size:11.5px;font-weight:700;color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent-2));border-radius:999px;padding:2px 9px}
+.badge:empty{display:none}
+button{background:linear-gradient(135deg,var(--accent),#c2184f);color:#fff;border:0;border-radius:9px;padding:9px 16px;font-size:13.5px;font-weight:600;cursor:pointer;
+box-shadow:0 4px 14px rgba(229,52,107,.35),inset 0 1px 0 rgba(255,255,255,.25);transition:transform .15s ease,box-shadow .15s ease,filter .15s ease}
+button:hover{transform:translateY(-1px);filter:brightness(1.08);box-shadow:0 8px 20px rgba(229,52,107,.4),inset 0 1px 0 rgba(255,255,255,.25)}
+button:active{transform:translateY(0) scale(.98)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none;box-shadow:var(--focus)}
+button.secondary{background:var(--panel-2);border:1px solid var(--border-strong);color:var(--text);box-shadow:none}
+button.secondary:hover{background:#221f36;border-color:#4c4570}
+button.small{padding:5px 12px;font-size:12px;border-radius:8px}
+button.danger{background:rgba(248,113,113,.14);color:#fca5a5;border:1px solid rgba(248,113,113,.45);box-shadow:none}
+button.danger:hover{background:rgba(248,113,113,.24)}
+label{display:block;font-size:12px;font-weight:600;letter-spacing:.03em;color:var(--muted);margin-top:12px}
+label:first-child{margin-top:0}
+input,select,textarea{background:var(--inset);color:var(--text);border:1px solid var(--border);border-radius:9px;padding:9px 11px;width:100%;margin:5px 0 4px;font:inherit;font-size:13.5px;transition:border-color .15s ease,box-shadow .15s ease}
+input:hover,select:hover,textarea:hover{border-color:var(--border-strong)}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:var(--focus);outline:none}
+input::placeholder,textarea::placeholder{color:var(--faint)}
+pre{white-space:pre-wrap;font-family:Consolas,"Cascadia Mono",ui-monospace,monospace;font-size:12px;line-height:1.55;max-height:340px;overflow:auto;background:var(--inset);border:1px solid var(--border);padding:12px 14px;border-radius:11px;color:#cfc9e3}
+pre::-webkit-scrollbar,.card::-webkit-scrollbar{width:8px;height:8px}
+pre::-webkit-scrollbar-thumb{background:#332e4d;border-radius:4px}
+.pill{display:inline-flex;align-items:center;gap:6px;background:rgba(157,152,179,.13);color:#c9c4dd;border:1px solid var(--border);border-radius:999px;padding:2.5px 11px;font-size:11.5px;font-weight:600;letter-spacing:.02em;white-space:nowrap}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.85}
+.pill.ready,.pill.done,.pill.ok{background:var(--good-bg);color:var(--good);border-color:rgba(52,211,153,.4)}
+.pill.waiting{background:var(--warn-bg);color:var(--warn);border-color:rgba(251,191,36,.4)}
+.pill.failed{background:var(--bad-bg);color:var(--bad);border-color:rgba(248,113,113,.4)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 10px;border-bottom:1px solid rgba(39,36,58,.75);border-radius:8px;transition:background .15s ease}
+.row:hover{background:rgba(229,52,107,.045)}
+.row:last-child{border-bottom:0}
+.row b{font-weight:650}
+.muted{color:var(--muted);font-size:12px;line-height:1.5}
+.task{display:flex;gap:12px;align-items:flex-start;padding:10px;border-bottom:1px solid rgba(39,36,58,.75);border-radius:8px}
+.task:last-child{border-bottom:0}
+.task:hover{background:rgba(229,52,107,.045)}
+.bar{height:7px;background:var(--inset);border:1px solid var(--border);border-radius:99px;overflow:hidden;margin-top:6px}
+.bar>div{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .6s ease}
+a{color:#fb8fb4;text-decoration:none;font-weight:600}
+a:hover{color:#fbc2d4;text-decoration:underline}
+.hidden{display:none!important}
+.mt8{margin-top:10px}
+.mt10{display:block;margin-top:12px}
+.grow{flex:1;min-width:0}
+h3.art-head{margin:16px 0 6px;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
+.foot{max-width:1440px;margin:0 auto;padding:14px 28px 30px;text-align:center;color:var(--faint);font-size:12px;letter-spacing:.05em}
+@media (max-width:680px){
+ header{flex-direction:column;align-items:flex-start;padding:14px 18px}
+ h1{font-size:17px;white-space:normal}
+ main{padding:16px 12px 4px;grid-template-columns:minmax(0,1fr)}
+ .hero{padding:20px}
+ .hero .tagline{font-size:16px}}
+@media (prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}"""
 
 DASHBOARD_JS = """let eventSource=null;
 const TOKEN=((document.querySelector('meta[name="api-token"]')||{}).content)||'';
 async function j(url,opts){opts=opts||{};if(TOKEN){opts.headers=Object.assign({},opts.headers||{},{'X-Zero-Token':TOKEN});}const r=await fetch(url,opts);const t=await r.text();try{return JSON.parse(t);}catch(e){return {error:t};}}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function pill(status){const s=String(status||'');let cls='';if(/waiting/i.test(s))cls='waiting';else if(/fail/i.test(s))cls='failed';else if(/complete|done/i.test(s))cls='done';else if(/ready/i.test(s))cls='ready';return '<span class="pill '+cls+'">'+esc(s)+'</span>';}
+function fmtBytes(n){n=+n||0;if(n<1024)return n+' B';const u=['KB','MB','GB','TB'];let i=-1;do{n/=1024;i++;}while(n>=1024&&i<u.length-1);return n.toFixed(1)+' '+u[i];}
+function setBadge(id,n){const el=document.getElementById(id);if(el)el.textContent=n?String(n):'';}
 async function loadHealth(){const d=await j('/api/health');document.getElementById('health').innerHTML='<span class="pill">v'+esc(d.version)+'</span>'+pill(d.ready?'ready':'degraded')+' <div class="muted">'+esc(d.credit||'')+'</div>';}
-async function loadProjects(){const d=await j('/api/projects');const list=d.projects||d;document.getElementById('projects').innerHTML=list.map(p=>'<div class="row"><div>'+esc(p.name)+' <small class="muted">'+esc(p.id)+'</small></div></div>').join('')||'<span class="muted">none</span>';document.getElementById('wf-project').innerHTML=list.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('');document.getElementById('tl-project').innerHTML=list.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('');document.getElementById('ci-project').innerHTML=list.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('');const tlBox=document.getElementById('timeline');if(tlBox&&tlBox.dataset.loaded!=='1'&&document.getElementById('tl-project').value)loadTimeline();const ciBox=document.getElementById('character-intelligence');if(ciBox&&ciBox.dataset.loaded!=='1'&&document.getElementById('ci-project').value)loadCharacterIntelligence();}
+async function loadProjects(){const d=await j('/api/projects');const list=d.projects||d;document.getElementById('projects').innerHTML=list.map(p=>'<div class="row"><div>'+esc(p.name)+' <small class="muted">'+esc(p.id)+'</small></div></div>').join('')||'<span class="muted">none</span>';document.getElementById('wf-project').innerHTML=list.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('');document.getElementById('tl-project').innerHTML=list.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('');document.getElementById('ci-project').innerHTML=list.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('');setBadge('projects-count',list.length);const tlBox=document.getElementById('timeline');if(tlBox&&tlBox.dataset.loaded!=='1'&&document.getElementById('tl-project').value)loadTimeline();const ciBox=document.getElementById('character-intelligence');if(ciBox&&ciBox.dataset.loaded!=='1'&&document.getElementById('ci-project').value)loadCharacterIntelligence();}
 async function createProject(){const name=document.getElementById('pname').value;if(!name)return;await j('/api/projects',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})});document.getElementById('pname').value='';loadProjects();}
 async function submitWorkflow(){const body={project_id:document.getElementById('wf-project').value,kind:document.getElementById('wf-kind').value,request:document.getElementById('wf-request').value};const out=document.getElementById('wf-out');out.classList.remove('hidden');out.textContent='submitting…';const d=await j('/api/workflows',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});out.textContent=JSON.stringify(d,null,2);loadWorkflows();loadApprovals();}
-async function loadWorkflows(){const d=await j('/api/workflows');const list=d.workflows||d;document.getElementById('workflows').innerHTML=list.map(w=>'<div class="row"><div><a href="#" data-wf="'+esc(w.id)+'">'+esc(w.name)+'</a> <small class="muted">'+esc(w.id)+'</small><div class="muted">'+esc(w.request||'')+'</div></div>'+pill(w.status)+'</div>').join('')||'<span class="muted">none</span>';}
+async function loadWorkflows(){const d=await j('/api/workflows');const list=d.workflows||d;setBadge('workflows-count',list.length);document.getElementById('workflows').innerHTML=list.map(w=>'<div class="row"><div><a href="#" data-wf="'+esc(w.id)+'">'+esc(w.name)+'</a> <small class="muted">'+esc(w.id)+'</small><div class="muted">'+esc(w.request||'')+'</div></div>'+pill(w.status)+'</div>').join('')||'<span class="muted">none</span>';}
 async function showWorkflow(id){const card=document.getElementById('wf-detail-card');card.classList.remove('hidden');const box=document.getElementById('wf-detail');box.textContent='loading…';const d=await j('/api/workflows/'+encodeURIComponent(id));const wf=d.workflow||{};const tasks=d.tasks||[];let h='<div class="row"><div><b>'+esc(wf.name||id)+'</b> <small class="muted">'+esc(id)+'</small><div class="muted">'+esc(wf.request||'')+'</div></div>'+pill(wf.status)+'</div>';h+=tasks.map(t=>'<div class="task"><div class="grow"><div>'+esc(t.name)+' <small class="muted">'+esc(t.agent)+' · '+esc(t.key)+'</small></div><div class="bar"><div class="bar-fill" data-progress="'+Math.round((t.progress||0)*100)+'"></div></div><div class="muted">'+esc(t.summary||'')+(t.error?' · '+esc(t.error):'')+'</div></div>'+pill(t.status)+'</div>').join('')||'<div class="muted">no tasks</div>';if(d.artifacts&&d.artifacts.length){h+='<h3 class="art-head">Artifacts</h3>'+d.artifacts.map(a=>'<div class="muted">'+esc(a.kind||'')+' · '+esc(a.label||'')+' · '+esc(a.path||'')+'</div>').join('');}if(d.errors&&d.errors.length){h+='<h3 class="art-head">Errors</h3><pre>'+esc(JSON.stringify(d.errors,null,2))+'</pre>';}box.innerHTML=h;box.querySelectorAll('.bar-fill').forEach(el=>{el.style.width=el.getAttribute('data-progress')+'%';});card.scrollIntoView({behavior:'smooth'});}
-async function loadApprovals(){const d=await j('/api/pending-approvals');const list=d.pending||d||[];const box=document.getElementById('approvals');if(!list.length){box.innerHTML='<span class="muted">No tasks waiting for approval.</span>';return;}box.innerHTML=list.map(p=>'<div class="row"><div><b>'+esc(p.task_name||p.name||'Task')+'</b> <small class="muted">'+esc(p.task_id||p.id||'')+'</small><div class="muted">'+esc(p.workflow_name||'')+' · '+esc(p.agent||'')+'</div></div><div><button class="small" data-task="'+esc(p.task_id||p.id)+'" data-act="approve">Approve</button> <button class="small danger" data-task="'+esc(p.task_id||p.id)+'" data-act="reject">Reject</button></div></div>').join('');}
+async function loadApprovals(){const d=await j('/api/pending-approvals');const list=d.pending||d||[];const box=document.getElementById('approvals');setBadge('approvals-count',0);if(!list.length){box.innerHTML='<span class="muted">No tasks waiting for approval.</span>';return;}box.innerHTML=list.map(p=>'<div class="row"><div><b>'+esc(p.task_name||p.name||'Task')+'</b> <small class="muted">'+esc(p.task_id||p.id||'')+'</small><div class="muted">'+esc(p.workflow_name||'')+' · '+esc(p.agent||'')+'</div></div><div><button class="small" data-task="'+esc(p.task_id||p.id)+'" data-act="approve">Approve</button> <button class="small danger" data-task="'+esc(p.task_id||p.id)+'" data-act="reject">Reject</button></div></div>').join('');setBadge('approvals-count',list.length);}
 async function decide(taskId,action){const note=prompt((action==='approve'?'Approve':'Reject')+' note (optional):','')||'';await j('/api/tasks/'+encodeURIComponent(taskId)+'/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({note})});loadApprovals();loadWorkflows();}
 async function speakVoice(){const out=document.getElementById('voice-out');out.classList.remove('hidden');out.textContent='speaking…';const d=await j('/api/voice/speak',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({project_id:document.getElementById('wf-project').value,text:document.getElementById('voice-text').value})});out.textContent=JSON.stringify(d,null,2);}\nasync function transcribeVoice(){const out=document.getElementById('voice-out');out.classList.remove('hidden');out.textContent='transcribing locally…';const d=await j('/api/voice/transcribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({project_id:document.getElementById('wf-project').value,path:document.getElementById('voice-audio').value})});out.textContent=JSON.stringify(d,null,2);}\nasync function loadStudios(){const d=await j('/api/studios');const list=d.studios||d;document.getElementById('studios').innerHTML=list.map(s=>'<div class="row"><div>'+esc(s.title)+' <small class="muted">'+esc(s.id)+'</small><div class="muted">tools: '+esc((s.tools||[]).join(', '))+'</div></div>'+pill(s.available===false?'unavailable':(s.status||'ready'))+'</div>').join('');}
-async function loadProviders(){const d=await j('/api/providers');document.getElementById('providers').textContent=JSON.stringify(d,null,2);}
-async function loadDoctor(){const d=await j('/api/doctor');document.getElementById('doctor').textContent=JSON.stringify(d.checks||d,null,2);loadHealth();}
+async function loadProviders(){const d=await j('/api/providers');const box=document.getElementById('providers');const list=d.providers||[];let h=list.map(p=>'<div class="row"><div class="grow"><b>'+esc(p.label||p.id)+'</b> <small class="muted">'+esc(p.id)+(p.model?' · '+esc(p.model):'')+'</small><div class="muted">'+esc(p.detail||'')+'</div></div>'+pill(p.available?'available':'unavailable')+'</div>').join('')||'<span class="muted">none</span>';const defs=Object.entries(d.defaults||{}).filter(x=>x[1]);if(defs.length)h+='<div class="muted mt8">routes: '+defs.map(x=>esc(x[0])+' → '+esc(x[1])).join(' · ')+'</div>';box.innerHTML=h;}
+async function loadDoctor(){const d=await j('/api/doctor');const box=document.getElementById('doctor');let h=(d.checks||[]).map(c=>'<div class="row"><div class="grow"><b>'+esc(c.check)+'</b><div class="muted">'+esc(c.detail||'')+'</div></div>'+pill(c.ok?'ok':'failed')+'</div>').join('')||'<span class="muted">none</span>';const s=d.storage;if(s){h+='<div class="row"><span>Storage</span><b>'+esc(fmtBytes(s.bytes))+' · '+esc(s.files)+' files</b></div>';const lp=(s.largest_projects||[])[0];if(lp)h+='<div class="row"><span>Largest project</span><b>'+esc(lp.name)+' · '+esc(fmtBytes(lp.bytes))+'</b></div>';}box.innerHTML=h;loadHealth();}
 async function loadCommandCenter(){const d=await j('/api/command-center?limit=20');const box=document.getElementById('command-center');if(d.error){box.innerHTML='<span class="muted">'+esc(d.error)+'</span>';return;}const attn=(d.attention||[]).map(a=>'<div class="row"><span>'+esc(a)+'</span></div>').join('');box.innerHTML='<div class="row"><span>Ready</span>'+pill(d.ready?'ready':'degraded')+'</div><div class="row"><span>Projects / workflows</span><b>'+esc((d.projects||{}).total||0)+' / '+esc(Object.keys((d.workflows||{}).status_counts||{}).length)+'</b></div><div class="row"><span>Pending approvals</span><b>'+esc(((d.pending_approvals||[]).length)||0)+'</b></div>'+(attn||'<div class="muted">Nothing needs attention.</div>');}
 async function loadReleaseCheck(){const d=await j('/api/release-check');const box=document.getElementById('release-check');if(d.error){box.innerHTML='<span class="muted">'+esc(d.error)+'</span>';return;}let h='<div class="row"><span>Ready to release (v'+esc(d.version||'')+')</span>'+pill(d.ready_to_release?'ready':'blocked')+'</div>';h+=(d.checks||[]).map(c=>'<div class="row"><div><b>'+esc(c.check)+'</b>'+(c.required?'':' <small class="muted">(optional)</small>')+'<div class="muted">'+esc(c.detail||'')+'</div></div>'+pill(c.ok?'ok':'failed')+'</div>').join('')||'<div class="muted">No checks reported.</div>';const req=(d.required_failures||[]);if(req.length)h+='<div class="muted">Required failures: '+esc(req.join(', '))+'</div>';box.innerHTML=h;}
 async function loadPerformance(){const d=await j('/api/performance?repeats=1');const box=document.getElementById('performance');if(d.error){box.innerHTML='<span class="muted">'+esc(d.error)+'</span>';return;}let h='<div class="row"><span>Within budgets</span>'+pill(d.within_budgets?'ready':'failed')+'</div><div class="row"><span>Slowest / total median</span><b>'+esc(d.slowest||'none')+' · '+esc(d.total_median_ms||0)+'ms</b></div>';h+=(d.operations||[]).map(o=>'<div class="row"><div>'+esc(o.operation)+' <small class="muted">min '+esc(o.min_ms)+'ms</small></div><div><b>'+esc(o.median_ms)+'ms</b> <small class="muted">/ '+esc(o.budget_ms)+'ms</small> '+pill(o.ok?'ok':'failed')+'</div></div>').join('')||'<div class="muted">No operations measured.</div>';box.innerHTML=h;}
@@ -116,58 +179,61 @@ DASHBOARD_HTML = """<!doctype html>
 <link rel="stylesheet" href="/dashboard.css">
 </head><body>
 <header>
- <div><h1>__PRODUCT__</h1><div class="brand">__BRAND__</div></div>
+ <div class="brand-wrap"><div class="brand-mark" aria-hidden="true">Z</div><div><h1>__PRODUCT__</h1><div class="brand">__BRAND__</div></div></div>
  <div class="live"><span id="live-dot" class="dot off"></span><span id="live-text">live updates off</span></div>
 </header>
 <main>
- <section class="card"><h2>System</h2><div id="health">loading…</div>
+ <div class="hero"><div class="eyebrow">Studio Console · Local-First</div>
+  <p class="tagline">Plan, render, verify and approve vertical video — every export pixel-checked, <span class="grad">nothing publishes without you</span>.</p></div>
+ <section class="card"><div class="card-head"><span class="card-ic" aria-hidden="true">◉</span><h2>System</h2></div><div id="health">loading…</div>
   <div class="mt10"><button class="secondary" data-action="loadHealth">Refresh</button></div></section>
- <section class="card"><h2>Projects</h2><div id="projects">loading…</div>
+ <section class="card"><div class="card-head"><span class="card-ic" aria-hidden="true">▦</span><h2>Projects</h2><span class="badge" id="projects-count"></span></div><div id="projects">loading…</div>
   <input id="pname" placeholder="New project name">
   <button data-action="createProject">Create project</button></section>
- <section class="card"><h2>New workflow</h2>
+ <section class="card"><div class="card-head"><span class="card-ic" aria-hidden="true">✎</span><h2>New workflow</h2></div>
   <label>Project <select id="wf-project"></select></label>
   <label>Kind <select id="wf-kind"><option>short</option><option>education</option><option>music</option><option>architecture</option><option>character</option></select></label>
   <label>Request <textarea id="wf-request" rows="3" placeholder="Describe the piece…"></textarea></label>
   <button data-action="submitWorkflow">Plan &amp; run</button>
   <pre id="wf-out" class="hidden"></pre></section>
- <section class="card"><h2>Approvals inbox</h2><div id="approvals">loading…</div>
+ <section class="card"><div class="card-head"><span class="card-ic" aria-hidden="true">✓</span><h2>Approvals inbox</h2><span class="badge" id="approvals-count"></span></div><div id="approvals">loading…</div>
   <div class="muted mt8">Tasks waiting for your decision appear here. Nothing publishes without approval.</div></section>
- <section class="card"><h2>Workflows</h2><div id="workflows">loading…</div></section>
- <section class="card full hidden" id="wf-detail-card"><h2>Workflow detail</h2>
+ <section class="card"><div class="card-head"><span class="card-ic" aria-hidden="true">⇄</span><h2>Workflows</h2><span class="badge" id="workflows-count"></span></div><div id="workflows">loading…</div></section>
+ <section class="card full hidden" id="wf-detail-card"><div class="card-head"><span class="card-ic" aria-hidden="true">≡</span><h2>Workflow detail</h2></div>
   <div id="wf-detail">Select a workflow to see its tasks.</div></section>
- <section class="card"><h2>Voice (offline)</h2>
+ <section class="card"><div class="card-head"><span class="card-ic" aria-hidden="true">♪</span><h2>Voice (offline)</h2></div>
   <label>Text to speak <textarea id="voice-text" rows="2" placeholder="Narration text…"></textarea></label>
   <button data-action="speakVoice">Speak into project</button>
   <label class="mt10">Audio path (inside studio_data) <input id="voice-audio" placeholder="projects/…/narration.wav"></label>
   <button class="secondary" data-action="transcribeVoice">Transcribe to captions</button>
   <pre id="voice-out" class="hidden"></pre>
   <div class="muted mt8">System TTS voices + local faster-whisper. Nothing leaves this machine; pick the project in “New workflow”.</div></section>
- <section class="card"><h2>Studios (13)</h2><div id="studios">loading…</div></section>
- <section class="card"><h2>Providers</h2><pre id="providers">loading…</pre></section>
- <section class="card"><h2>Doctor</h2><pre id="doctor">loading…</pre>
+ <section class="card"><div class="card-head"><span class="card-ic" aria-hidden="true">▤</span><h2>Studios (13)</h2></div><div id="studios">loading…</div></section>
+ <section class="card"><div class="card-head"><span class="card-ic" aria-hidden="true">⇌</span><h2>Providers</h2></div><div id="providers">loading…</div></section>
+ <section class="card"><div class="card-head"><span class="card-ic" aria-hidden="true">✚</span><h2>Doctor</h2></div><div id="doctor">loading…</div>
   <div class="mt10"><button class="secondary" data-action="loadDoctor">Re-check</button></div></section>
- <section class="card"><h2>Command Center</h2><div id="command-center">loading…</div>
+ <section class="card"><div class="card-head"><span class="card-ic" aria-hidden="true">◎</span><h2>Command Center</h2></div><div id="command-center">loading…</div>
    <div class="mt10"><button class="secondary" data-action="loadCommandCenter">Refresh snapshot</button></div></section>
-  <section class="card"><h2>Release Check</h2><div id="release-check">loading...</div>
+  <section class="card"><div class="card-head"><span class="card-ic" aria-hidden="true">★</span><h2>Release Check</h2></div><div id="release-check">loading...</div>
    <div class="mt10"><button class="secondary" data-action="loadReleaseCheck">Re-run gate</button></div></section>
- <section class="card"><h2>Performance</h2><div id="performance">loading...</div>
+ <section class="card"><div class="card-head"><span class="card-ic" aria-hidden="true">⚡</span><h2>Performance</h2></div><div id="performance">loading...</div>
    <div class="mt10"><button class="secondary" data-action="loadPerformance">Measure again</button></div></section>
-   <section class="card full"><h2>Production Timeline</h2>
+   <section class="card full"><div class="card-head"><span class="card-ic" aria-hidden="true">☰</span><h2>Production Timeline</h2></div>
   <label>Project <select id="tl-project"></select></label>
   <label>Workflow ID (optional; blank uses the saved brief) <input id="tl-workflow" placeholder="wfl_..."></label>
   <button class="secondary" data-action="loadTimeline">Load timeline</button>
   <button class="secondary" data-action="saveTimeline">Save snapshot</button>
   <div id="timeline" class="mt10"><span class="muted">Loading...</span></div>
   <div class="muted mt8">Shared read-only view: edit tracks, validation, and production stages with live states. Save snapshot persists production_timeline.json in the project folder.</div></section>
-   <section class="card full"><h2>Character Intelligence</h2>
+   <section class="card full"><div class="card-head"><span class="card-ic" aria-hidden="true">◆</span><h2>Character Intelligence</h2></div>
   <label>Project <select id="ci-project"></select></label>
   <label>Pose roles (optional, comma-separated) <input id="ci-roles" placeholder="hook, body, cta"></label>
   <button class="secondary" data-action="loadCharacterIntelligence">Analyse character</button>
   <div id="character-intelligence" class="mt10"><span class="muted">Loading...</span></div>
   <div class="muted mt8">Read-only Young Master analysis for the selected project: palette, placement fit, motion classes and pose suggestions. Nothing is rendered or changed.</div></section>
-   <section class="card full"><h2>Event log</h2><pre id="events">connecting…</pre></section>
+   <section class="card full"><div class="card-head"><span class="card-ic" aria-hidden="true">≫</span><h2>Event log</h2></div><pre id="events">connecting…</pre></section>
 </main>
+<footer class="foot">__BRAND__</footer>
 <script src="/dashboard.js"></script></body></html>"""
 
 
